@@ -25,6 +25,7 @@ const inputs: [string, string][] = [
   ['nested brackets that all close with "]("', '['.repeat(N / 3) + 'a' + ']('.repeat(N / 3)],
   ['a list line with many spaces and a line separator', '- ' + ' '.repeat(N) + '\u2028x\u2028y'],
   ['many unclosed link titles', '[a](x "'.repeat(N / 7)],
+  ['many unclosed toggles', '<details>\n<summary></summary>\n'.repeat(N / 5)],
 ];
 
 describe('Markdown parsing time', () => {

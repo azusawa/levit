@@ -426,24 +426,33 @@ function readCodeFence(block: string): { language: string; text: string } | null
 }
 
 /**
+ * For each line where a toggle starts ("<details>", then "<summary>…</summary>"),
+ * the line that closes it: the first "</details>" with a blank line or the end
+ * after it, with no blank line before it except right after the summary. -1
+ * when no toggle starts there. The lines are scanned once from the end, so
+ * many unclosed toggles do not make reading slow.
+ */
+function toggleEndFinder(lines: string[]): (start: number) => number {
+  const blank = (i: number) => lines[i].trim() === '';
+  const nextEnd: number[] = new Array(lines.length + 1).fill(-1);
+  const nextBlank: number[] = new Array(lines.length + 1).fill(-1);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const closes = lines[i] === '</details>' && (i + 1 === lines.length || blank(i + 1));
+    nextEnd[i] = closes ? i : nextEnd[i + 1];
+    nextBlank[i] = blank(i) ? i : nextBlank[i + 1];
+  }
+  return (start) => {
+    if (!/^<details( open)?>$/.test(lines[start]) || !/^<summary>.*<\/summary>$/.test(lines[start + 1] ?? '')) return -1;
+    const end = nextEnd[Math.min(start + 2, lines.length)];
+    const gap = nextBlank[Math.min(start + 3, lines.length)];
+    return end !== -1 && (gap === -1 || end < gap) ? end : -1;
+  };
+}
+
+/**
  * Splits Markdown into blocks at blank lines. A fenced code block is one block,
  * blank lines and all, even without blank lines around it.
  */
-/**
- * The line that closes a toggle starting at `start` ("<details>", then
- * "<summary>…</summary>"): the first "</details>" with a blank line or the
- * end after it. -1 when no toggle starts there.
- */
-function toggleEndLine(lines: string[], start: number): number {
-  if (!/^<details( open)?>$/.test(lines[start]) || !/^<summary>.*<\/summary>$/.test(lines[start + 1] ?? '')) return -1;
-  for (let i = start + 2; i < lines.length; i++) {
-    if (lines[i] === '</details>' && (i + 1 === lines.length || lines[i + 1].trim() === '')) return i;
-    // Only the line right after the summary may be blank.
-    if (lines[i].trim() === '' && i !== start + 2) return -1;
-  }
-  return -1;
-}
-
 function splitBlocks(markdown: string): string[] {
   const blocks: string[] = [];
   let current: string[] = [];
@@ -453,12 +462,13 @@ function splitBlocks(markdown: string): string[] {
     current = [];
   };
   const lines = markdown.split(/\r?\n/);
+  const toggleEndLine = toggleEndFinder(lines);
   let fenceStart = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const isFence = /^ {0,3}```/.test(line);
     // A toggle keeps its blank line before the body.
-    const toggleEnd = fence ? -1 : toggleEndLine(lines, i);
+    const toggleEnd = fence ? -1 : toggleEndLine(i);
     if (toggleEnd !== -1) {
       flush();
       blocks.push(lines.slice(i, toggleEnd + 1).join('\n'));
