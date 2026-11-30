@@ -2,6 +2,7 @@ import type { LevitEditor } from '../core/editor.js';
 import type { EditorPosition } from '../core/model/types.js';
 import { blockIndexes, findMatches, replaceMatches, type SearchMatch } from '../core/model/search.js';
 import { findBlockIndex, getBlockText, orderedSelection } from '../core/model/document.js';
+import { isToggleOpen, toggleSummaryLength } from '../core/model/toggle.js';
 import { matchesShortcut } from '../core/plugin/plugin.js';
 import { buildSearchPanelView, createMatchPainter, type SearchPanelView } from './search-panel-view.js';
 
@@ -170,8 +171,18 @@ export function createSearchPanel(editor: LevitEditor): SearchPanelInstance {
     else status.textContent = editor.t('searchCount', { current: String(current + 1), total: String(matches.length) });
   }
 
+  /** Opens the closed toggle that hides the current match in its body, when the editor can be edited. */
+  function reveal() {
+    const match = current === -1 ? null : matches[current];
+    const block = match && editor.state.doc.blocks[findBlockIndex(editor.state.doc, match.blockId)];
+    if (!block || block.type !== 'toggle_block' || isToggleOpen(block) || !editor.isEditable) return;
+    if (match.to <= toggleSummaryLength(block)) return;
+    dispatchKeepingFocus(panel, () => editor.chain().toggleBlockOpen(block.id).run());
+  }
+
   /** Paints the matches; `scroll` brings the current one into view (not on changes made elsewhere). */
   function draw(scroll: boolean) {
+    if (scroll) reveal();
     showCount();
     const range = painter.paint(matches, current);
     if (!scroll || !range) return;

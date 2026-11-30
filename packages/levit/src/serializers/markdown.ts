@@ -56,17 +56,17 @@ export function documentToMarkdown(doc: DocumentData, options: SerializerOptions
         line = `> ${isAlertLine(blockText.replace(/^\\*/, '')) ? '\\' : ''}${breaks('> ')}`;
         break;
       case 'toggle_block': {
-        // GitHub shows <details> as a toggle. The lines stay together (no
-        // blank line), so the body is written with hard breaks. A last line
-        // that is blank or ends in "\\" gets one more "\\", which readToggle
-        // takes off, so it is not a blank line that ends the block.
+        // GitHub shows <details> as a toggle, and reads the body as Markdown
+        // because a blank line comes before it. The body is written with hard
+        // breaks and has no blank line of its own: a last line that is blank
+        // or ends in "\\" gets one more "\\", which readToggle takes off.
         const length = toggleSummaryLength(block);
         const text = getBlockText(block);
         const part = (from: number, to: number) => inlineMarkdown({ ...block, content: sliceBlockContent(block, from, to) }, schema);
         const lines = length < text.length ? part(length + 1, text.length).split('\n') : [];
         const last = lines[lines.length - 1];
         const marked = last !== undefined && (!last.trim() || last.endsWith('\\')) ? [...lines.slice(0, -1), `${last}\\`] : lines;
-        const body = marked.length > 0 ? `\n${marked.join('\\\n')}` : '';
+        const body = marked.length > 0 ? `\n\n${marked.join('\\\n')}` : '';
         line = `<details${isToggleOpen(block) ? ' open' : ''}>\n<summary>${part(0, length)}</summary>${body}\n</details>`;
         break;
       }
@@ -429,6 +429,21 @@ function readCodeFence(block: string): { language: string; text: string } | null
  * Splits Markdown into blocks at blank lines. A fenced code block is one block,
  * blank lines and all, even without blank lines around it.
  */
+/**
+ * The line that closes a toggle starting at `start` ("<details>", then
+ * "<summary>…</summary>"): the first "</details>" with a blank line or the
+ * end after it. -1 when no toggle starts there.
+ */
+function toggleEndLine(lines: string[], start: number): number {
+  if (!/^<details( open)?>$/.test(lines[start]) || !/^<summary>.*<\/summary>$/.test(lines[start + 1] ?? '')) return -1;
+  for (let i = start + 2; i < lines.length; i++) {
+    if (lines[i] === '</details>' && (i + 1 === lines.length || lines[i + 1].trim() === '')) return i;
+    // Only the line right after the summary may be blank.
+    if (lines[i].trim() === '' && i !== start + 2) return -1;
+  }
+  return -1;
+}
+
 function splitBlocks(markdown: string): string[] {
   const blocks: string[] = [];
   let current: string[] = [];
@@ -442,6 +457,14 @@ function splitBlocks(markdown: string): string[] {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const isFence = /^ {0,3}```/.test(line);
+    // A toggle keeps its blank line before the body.
+    const toggleEnd = fence ? -1 : toggleEndLine(lines, i);
+    if (toggleEnd !== -1) {
+      flush();
+      blocks.push(lines.slice(i, toggleEnd + 1).join('\n'));
+      i = toggleEnd;
+      continue;
+    }
     if (fence) {
       current.push(line);
       if (/^ {0,3}```\s*$/.test(line)) {
@@ -479,7 +502,8 @@ function readToggle(text: string): BlockNode | null {
   const open = /^<details( open)?>$/.exec(lines[0]);
   const summary = /^<summary>(.*)<\/summary>$/.exec(lines[1] ?? '');
   if (!open || !summary || lines.length < 3 || lines[lines.length - 1] !== '</details>') return null;
-  const written = lines.slice(2, -1);
+  // The blank line before the body (none in what older versions wrote).
+  const written = lines.slice(lines[2] === '' ? 3 : 2, -1);
   // documentToMarkdown puts one more "\\" after the last line.
   const last = written[written.length - 1];
   const body = last?.endsWith('\\') ? [...written.slice(0, -1), last.slice(0, -1)] : written;
