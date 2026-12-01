@@ -320,3 +320,29 @@ describe('closed toggles', () => {
     expect(old.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', 'T\nbody']]);
   });
 });
+
+describe('toggle Markdown edges', () => {
+  it('reads a hand-written toggle with text right after </details>', () => {
+    const back = markdownToDocument('<details>\n<summary>T</summary>\n\nbody\n</details>\nafter').blocks;
+    expect(back.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', 'T\nbody'], ['paragraph', 'after']]);
+  });
+
+  it('a body line of only backticks reads back as written', () => {
+    for (const text of ['T\n```', 'T\n```\nmore', 'T\n``\nx']) {
+      const back = markdownToDocument(documentToMarkdown(createDocument([toggle('t', text, true)]))).blocks;
+      expect(back.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', text]]);
+    }
+  });
+
+  it('inline code with backticks or spaces at its ends reads back, and lone backtick runs stay text', () => {
+    const code = (text: string) => createBlock('paragraph', {}, [createTextNode('a '), { text, marks: [{ type: 'code' }] }, createTextNode(' b')], 'p');
+    for (const text of ['x`y', '``', '`x', ' x ', 'x', ' ']) {
+      const back = markdownToDocument(documentToMarkdown(createDocument([code(text)]))).blocks[0];
+      expect(back.content).toEqual([{ text: 'a ', marks: [] }, { text, marks: [{ type: 'code' }] }, { text: ' b', marks: [] }]);
+    }
+    for (const text of ['a ``` b', '``', 'a `` b ` c']) {
+      expect(getBlockText(markdownToDocument(text).blocks[0])).toBe(text);
+    }
+    expect(markdownToDocument('``a ` b``').blocks[0].content).toEqual([{ text: 'a ` b', marks: [{ type: 'code' }] }]);
+  });
+});

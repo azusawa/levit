@@ -26,6 +26,8 @@ const inputs: [string, string][] = [
   ['a list line with many spaces and a line separator', '- ' + ' '.repeat(N) + '\u2028x\u2028y'],
   ['many unclosed link titles', '[a](x "'.repeat(N / 7)],
   ['many unclosed toggles', '<details>\n<summary></summary>\n'.repeat(N / 5)],
+  ['backtick runs of growing length that never close', Array.from({ length: 600 }, (_, k) => 'a' + '`'.repeat(k + 1)).join('')],
+  ['many toggles closed only by a "</details>" with text after it', '<details>\n<summary></summary>\n</details>\nx\n'.repeat(N / 40)],
 ];
 
 describe('Markdown parsing time', () => {
