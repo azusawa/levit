@@ -345,4 +345,16 @@ describe('toggle Markdown edges', () => {
     }
     expect(markdownToDocument('``a ` b``').blocks[0].content).toEqual([{ text: 'a ` b', marks: [{ type: 'code' }] }]);
   });
+
+  it('inline code at the start of a block, with backtick runs inside, is not read as a code block', () => {
+    for (const type of ['paragraph', 'bullet_list_item', 'blockquote']) {
+      for (const text of ['``', 'a``b', '```', 'x``']) {
+        const doc = createDocument([createBlock(type, {}, [{ text, marks: [{ type: 'code' }] }], 'p')]);
+        const back = markdownToDocument(documentToMarkdown(doc)).blocks;
+        expect(back.map((b) => [b.type, b.content])).toEqual([[type, [{ text, marks: [{ type: 'code' }] }]]]);
+      }
+    }
+    expect(markdownToDocument('``` x ```').blocks.map((b) => [b.type, b.content])).toEqual([['paragraph', [{ text: 'x', marks: [{ type: 'code' }] }]]]);
+    expect(markdownToDocument('```js\nlet a\n```').blocks[0].type).toBe('code_block');
+  });
 });

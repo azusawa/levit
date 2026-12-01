@@ -207,11 +207,23 @@ function readTable(lines: string[]): BlockNode[] | null {
 }
 
 /**
+ * Whether a line opens a fenced code block: three or more backticks that a
+ * run of the same length does not close again on the same line, so
+ * "``` x ```" is inline code, not a fence.
+ */
+function opensFence(line: string): boolean {
+  const fence = /^ {0,3}(`{3,})/.exec(line);
+  if (!fence) return false;
+  const rest = line.slice(fence[0].length);
+  return !new RegExp(`(?<!\`)\`{${fence[1].length}}(?!\`)`).test(rest);
+}
+
+/**
  * Splits a block of lines before a table that follows text without a blank
  * line ("Results:" then "| a | b |"), as GitHub does.
  */
 function splitBeforeTable(raw: string): string[] {
-  if (raw.trimStart().startsWith('```')) return [raw];
+  if (opensFence(raw.trimStart().split('\n', 1)[0])) return [raw];
   const lines = raw.split('\n');
   for (let k = 1; k < lines.length - 1; k++) {
     if (startsTable(lines, k)) return [lines.slice(0, k).join('\n'), lines.slice(k).join('\n')];
@@ -466,7 +478,7 @@ function readTaskBox(text: string): { checked: boolean; text: string } | null {
  * regular expression this replaces took minutes on a long first line.
  */
 function readCodeFence(block: string): { language: string; text: string } | null {
-  if (block.length < 6 || !block.startsWith('```') || !block.endsWith('```')) return null;
+  if (block.length < 6 || !opensFence(block.split('\n', 1)[0]) || !block.endsWith('```')) return null;
   const newline = block.indexOf('\n');
   const infoEnd = newline === -1 ? block.length - 3 : newline;
   // The language is what directly follows the fence, up to a space or backtick.
@@ -525,7 +537,7 @@ function splitBlocks(markdown: string): string[] {
   let fenceStart = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const isFence = /^ {0,3}```/.test(line);
+    const isFence = opensFence(line);
     // A toggle keeps its blank line before the body.
     const toggleEnd = fence ? -1 : toggleEndLine(i);
     if (toggleEnd !== -1) {
