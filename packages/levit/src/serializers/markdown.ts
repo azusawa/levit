@@ -214,8 +214,13 @@ function readTable(lines: string[]): BlockNode[] | null {
 function opensFence(line: string): boolean {
   const fence = /^ {0,3}(`{3,})/.exec(line);
   if (!fence) return false;
-  const rest = line.slice(fence[0].length);
-  return !new RegExp(`(?<!\`)\`{${fence[1].length}}(?!\`)`).test(rest);
+  for (let i = fence[0].length; i < line.length; i++) {
+    if (line[i] !== '`') continue;
+    const start = i;
+    while (line[i + 1] === '`') i++;
+    if (i + 1 - start === fence[1].length) return false;
+  }
+  return true;
 }
 
 /**
