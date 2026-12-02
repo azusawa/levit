@@ -881,7 +881,7 @@ Variables inherit, so setting them on `.levit-editor-root` styles one editor onl
 
 ### Dark mode
 
-Dark colors apply under `[data-theme="dark"]`, or follow the system setting unless `[data-theme="light"]` is set.
+Dark colors apply under `[data-theme="dark"]`, or follow the system setting unless `[data-theme="light"]` is set. `data-theme="light"` on an element keeps the editors inside it light on a dark page.
 
 ```css
 [data-theme="dark"] {
