@@ -24,6 +24,15 @@ Levit keeps your writing as **blocks**: headings, lists, quotes, code and more. 
 
 > Good editors get out of the way.
 
+> [!TIP]
+> Type \`/callout\` or \`/toggle\` to add a box like this one, or a toggle like the one below.
+
+<details open>
+<summary>A toggle folds its lines away</summary>
+
+Press ▸ to fold or unfold it.
+</details>
+
 \`\`\`ts
 const editor = createLevitEditor(el);
 editor.getJSON();
@@ -41,9 +50,9 @@ Teams can write together, leave comments and ask AI for help without leaving the
 Write here and watch the other side.`,
   comments: `## Draft: release notes
 
-Levit 0.6 adds real-time collaboration, comments and Japanese menus. Typing in a very long document is now much faster.
+This release adds toggles, callouts, and find and replace. Typing in a very long document is now much faster.
 
-The new package @yonailab/levit-yjs connects the editor to Yjs.`,
+Drag a block by its handle, or open the block menu to turn it into another block.`,
 };
 
 const ko: Samples = {
@@ -62,6 +71,15 @@ Levit은 글을 **블록**으로 다룹니다. 제목, 목록, 인용, 코드 �
 
 > 좋은 에디터는 글쓰기를 방해하지 않습니다.
 
+> [!TIP]
+> \`/콜아웃\`이나 \`/토글\`을 입력하면 이런 상자나 아래 같은 토글을 넣을 수 있습니다.
+
+<details open>
+<summary>토글은 아래 줄을 접어 둡니다</summary>
+
+▸를 눌러 접고 펼쳐 보세요.
+</details>
+
 \`\`\`ts
 const editor = createLevitEditor(el);
 editor.getJSON();
@@ -79,9 +97,9 @@ editor.getJSON();
 여기에 써 보고 반대쪽을 보세요.`,
   comments: `## 초안: 릴리스 노트
 
-Levit 0.6에는 실시간 공동 편집, 댓글, 일본어 메뉴가 들어갑니다. 아주 긴 문서에서도 입력이 훨씬 빨라졌습니다.
+이번 릴리스에는 토글, 콜아웃, 찾기와 바꾸기가 들어갑니다. 아주 긴 문서에서도 입력이 훨씬 빨라졌습니다.
 
-새 패키지 @yonailab/levit-yjs가 에디터를 Yjs에 연결합니다.`,
+블록은 핸들을 끌어 옮기고, 블록 메뉴에서 다른 블록으로 바꿉니다.`,
 };
 
 const ja: Samples = {
@@ -100,6 +118,15 @@ Levitは文章を**ブロック**として扱います。見出し、リスト�
 
 > よいエディターは書くことの邪魔をしません。
 
+> [!TIP]
+> \`/コールアウト\`や\`/トグル\`と入力すると、このような囲みや下のようなトグルを入れられます。
+
+<details open>
+<summary>トグルは下の行を折りたたみます</summary>
+
+▸を押して折りたたんだり開いたりしてみてください。
+</details>
+
 \`\`\`ts
 const editor = createLevitEditor(el);
 editor.getJSON();
@@ -117,9 +144,9 @@ editor.getJSON();
 ここに書いて、反対側を見てください。`,
   comments: `## 下書き：リリースノート
 
-Levit 0.6ではリアルタイム共同編集、コメント、日本語メニューが加わります。とても長い文書でも、入力がずっと速くなりました。
+今回のリリースでは、トグル、コールアウト、検索と置換が加わります。とても長い文書でも、入力がずっと速くなりました。
 
-新しいパッケージ@yonailab/levit-yjsがエディターとYjsをつなぎます。`,
+ブロックはハンドルをドラッグして移動し、ブロックメニューで別のブロックに変えます。`,
 };
 
 export const samples: Record<Lang, Samples> = { en, ko, ja };

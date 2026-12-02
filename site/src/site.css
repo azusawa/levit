@@ -666,6 +666,24 @@ pre {
   background: #ffe3ec;
   color: var(--pink-ink);
 }
+.band-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band-blocks li {
+  padding: 6px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+}
+.band-blocks li:nth-last-child(-n + 2) {
+  border-color: #ffc2d4;
+  background: #ffe3ec;
+  color: var(--pink-ink);
+}
 .band-browsers {
   display: grid;
   margin: 0;

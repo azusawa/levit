@@ -15,6 +15,8 @@ export const SITE_URL = 'https://azusawa.github.io/levit/';
 const REPO = 'https://github.com/azusawa/levit';
 const root = resolve(import.meta.dirname, '../..');
 const version: string = JSON.parse(readFileSync(resolve(root, 'packages/levit/package.json'), 'utf8')).version;
+/** "0.7" for 0.7.11: what the FAQ says the editor is at. */
+const minorVersion = version.split('.').slice(0, 2).join('.');
 
 /** The page's path under the site root: '', 'guide/', 'ko/', 'ko/docs/'… */
 export function pagePath(lang: Lang, kind: Kind): string {
@@ -192,6 +194,8 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
   const f = s.formats;
   const fx = s.features.fragments;
   const menuKeys = ['heading1', 'bulletList', 'taskList', 'codeBlock', 'image'] as const;
+  const blockKeys = ['heading1', 'bulletList', 'taskList', 'table', 'codeBlock', 'quote', 'callout', 'toggle'] as const;
+  const pageMessages = { en: enMessages, ko: koMessages, ja: jaMessages }[lang];
   const fragments = [
     `<pre class="band-pre"><code>$ npm install @yonailab/levit\nadded 1 package in 1s\n\n$ npm ls --all\nmy-app@1.0.0\n└── @yonailab/levit@${version}</code></pre>`,
     `<p class="band-caption" data-big-caption data-loading="${escape(fx.bigLoading)}">${escape(fx.big)}</p><div class="band-editor" data-big-editor></div>`,
@@ -202,6 +206,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
     `<ul class="band-browsers">${[['Chrome', '87'], ['Edge', '88'], ['Firefox', '78'], ['Safari', '14']]
       .map(([n, v]) => `<li><span>${n}</span><span>${v}+</span></li>`)
       .join('')}</ul><p class="band-caption">${escape(fx.tested)}</p>`,
+    `<ul class="band-blocks" lang="${lang}">${blockKeys.map((k) => `<li>${escape(pageMessages[k])}</li>`).join('')}</ul>`,
   ];
   const features = s.features.items
     .map(
@@ -262,7 +267,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       (item, i) => `
         <details class="tile" name="faq"${i === 0 ? ' open' : ''}>
           <summary>${inline(item.q)}<span class="plus" aria-hidden="true"></span></summary>
-          <p>${inline(item.a)}</p>
+          <p>${inline(item.a.replace('{version}', minorVersion))}</p>
         </details>`
     )
     .join('');
@@ -380,7 +385,7 @@ function footer(s: SiteStrings, lang: Lang, link: LinkFn): string {
     </nav>
     <div class="tile tile-version">
       <p>${escape(f.version)} ${version}</p>
-      <p class="legal">${escape(f.released)}</p>
+      <p class="legal"><a href="${REPO}/releases">${escape(f.releases)}</a></p>
     </div>
     <div class="tile tile-issues">
       <a href="${REPO}/issues">${escape(f.issues)}</a>
