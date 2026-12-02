@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
 import { renderDoc } from '../../site/lib/render';
 import { renderPage } from '../../site/lib/pages';
@@ -6,8 +7,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /** The text of some HTML, as a reader (or the copy button) gets it. */
-const text = (html: string) =>
-  html.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const text = (html: string) => new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
 
 describe('renderDoc: a Markdown page for the site', () => {
   const md = [
