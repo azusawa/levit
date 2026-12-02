@@ -195,6 +195,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
   const fx = s.features.fragments;
   const menuKeys = ['heading1', 'bulletList', 'taskList', 'codeBlock', 'image'] as const;
   const blockKeys = ['heading1', 'bulletList', 'taskList', 'table', 'codeBlock', 'quote', 'callout', 'toggle'] as const;
+  const newBlocks: readonly string[] = ['callout', 'toggle'];
   const pageMessages = { en: enMessages, ko: koMessages, ja: jaMessages }[lang];
   const fragments = [
     `<pre class="band-pre"><code>$ npm install @yonailab/levit\nadded 1 package in 1s\n\n$ npm ls --all\nmy-app@1.0.0\n└── @yonailab/levit@${version}</code></pre>`,
@@ -206,7 +207,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
     `<ul class="band-browsers">${[['Chrome', '87'], ['Edge', '88'], ['Firefox', '78'], ['Safari', '14']]
       .map(([n, v]) => `<li><span>${n}</span><span>${v}+</span></li>`)
       .join('')}</ul><p class="band-caption">${escape(fx.tested)}</p>`,
-    `<ul class="band-blocks" lang="${lang}">${blockKeys.map((k) => `<li>${escape(pageMessages[k])}</li>`).join('')}</ul>`,
+    `<ul class="band-blocks" lang="${lang}">${blockKeys.map((k) => `<li${newBlocks.includes(k) ? ' class="is-new"' : ''}>${escape(pageMessages[k])}</li>`).join('')}</ul>`,
   ];
   const features = s.features.items
     .map(

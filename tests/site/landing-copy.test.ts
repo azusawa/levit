@@ -20,7 +20,8 @@ describe('landing page copy keeps up with the editor', () => {
       const html = landing(lang);
       const answer = strings[lang].faq.items.at(-1)!.a;
       expect(answer, lang).toContain('{version}');
-      expect(html, lang).toContain(minor);
+      expect(html, lang).toContain(`<p>${answer.replace('{version}', minor)}</p>`);
+      expect(html, lang).not.toContain('{version}');
       expect(html, lang).not.toMatch(/\b0\.6\b/);
     }
   });
@@ -57,8 +58,12 @@ describe('landing page copy keeps up with the editor', () => {
   it('a feature band lists the blocks, toggles and callouts among them, in the page language', () => {
     for (const lang of LANGS) {
       const html = landing(lang);
-      for (const key of ['table', 'callout', 'toggle'] as const) {
+      for (const key of ['heading1', 'bulletList', 'taskList', 'table', 'codeBlock', 'quote'] as const) {
         expect(html, `${lang} ${key}`).toContain(`<li>${messages[lang][key]}</li>`);
+      }
+      // The newer blocks stand out.
+      for (const key of ['callout', 'toggle'] as const) {
+        expect(html, `${lang} ${key}`).toContain(`<li class="is-new">${messages[lang][key]}</li>`);
       }
       expect(html.match(/class="band[ "]/g)?.length, lang).toBe(strings[lang].features.items.length);
     }

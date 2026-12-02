@@ -679,7 +679,7 @@ pre {
   border: 1px solid #e2e8f0;
   border-radius: 999px;
 }
-.band-blocks li:nth-last-child(-n + 2) {
+.band-blocks li.is-new {
   border-color: #ffc2d4;
   background: #ffe3ec;
   color: var(--pink-ink);
