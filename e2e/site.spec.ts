@@ -72,6 +72,52 @@ test.describe('landing page', () => {
     await expect(write.locator('figure')).toHaveAttribute('data-size', 'small');
   });
 
+  test('the dark switch turns the playground dark, with text that stays readable', async ({ page }) => {
+    await page.goto(SITE + 'ko/');
+    const colors = () =>
+      page.evaluate(() => {
+        const lum = (c: string) => {
+          const [r, g, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((v) => Number(v) / 255);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const style = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+        return {
+          playground: lum(style('.playground').backgroundColor),
+          editor: lum(style('[data-editor="write"]').backgroundColor === 'rgba(0, 0, 0, 0)' ? style('.playground').backgroundColor : style('[data-editor="write"]').backgroundColor),
+          text: lum(style('[data-editor="write"] .levit-block').color),
+          select: lum(style('[data-menus]').backgroundColor),
+        };
+      });
+    const light = await colors();
+    expect(light.playground).toBeGreaterThan(0.9);
+    expect(light.text).toBeLessThan(0.2);
+
+    await page.getByRole('checkbox', { name: '다크' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The editor fades between themes, so wait for the colors to settle.
+    const isDark = (c: Awaited<ReturnType<typeof colors>>) =>
+      c.playground < 0.1 && c.editor < 0.1 && c.select < 0.1 && c.text > 0.7;
+    await expect.poll(async () => isDark(await colors())).toBe(true);
+    // Only the playground: the editors further down the page stay light.
+    const preview = await page.evaluate(() => getComputedStyle(document.querySelector('[data-out="preview"]')!).backgroundColor);
+    expect(preview).toBe('rgb(255, 255, 255)');
+
+    await page.getByRole('checkbox', { name: '다크' }).uncheck();
+    await expect.poll(async () => (await colors()).editor).toBeGreaterThan(0.9);
+  });
+
+  test.describe('on a computer set to dark', () => {
+    test.use({ colorScheme: 'dark' });
+    test('the playground still opens light, with the dark switch off', async ({ page }) => {
+      await page.goto(SITE + 'ko/');
+      await expect(page.getByRole('checkbox', { name: '다크' })).not.toBeChecked();
+      // The editor fades in from transparent, so wait for its color to settle.
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-editor="write"]')!).backgroundColor))
+        .toBe('rgb(255, 255, 255)');
+    });
+  });
+
   test('the editor takes typing, and the slash menu follows the chosen menu language', async ({ page }) => {
     await page.goto(SITE);
     const quote = editor(page, 'write').locator('blockquote, .levit-block-blockquote').first();
