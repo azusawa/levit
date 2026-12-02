@@ -11,7 +11,8 @@ function variablesIn(selector: RegExp): Map<string, string> {
   return new Map(Array.from(block![1].matchAll(/(--levit-[\w-]+)\s*:\s*([^;]+);/g), (m) => [m[1], m[2].trim()]));
 }
 
-const light = variablesIn(/:root/);
+// Sizes and fonts in :root; light colors also on any part marked data-theme="light".
+const light = new Map([...variablesIn(/:root/), ...variablesIn(/:root,\s*\[data-theme="light"\]/)]);
 const dark = variablesIn(/\[data-theme="dark"\]/);
 const autoDark = variablesIn(/:root:not\(\[data-theme="light"\]\)/);
 
@@ -32,6 +33,7 @@ describe('theme variables', () => {
   it('colors are only written in variables, so a theme can change all of them', () => {
     const rules = css
       .replace(/:root\s*\{[^}]*\}/, '')
+      .replace(/:root,\s*\[data-theme="light"\]\s*\{[^}]*\}/, '')
       .replace(/\[data-theme="dark"\]\s*\{[^}]*\}/, '')
       .replace(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-theme="light"\]\)\s*\{[^}]*\}\s*\}/, '');
     const hardcoded = rules.match(/#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/gi) ?? [];
