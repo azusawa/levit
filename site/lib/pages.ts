@@ -2,6 +2,7 @@
 // each page file; the pages' own scripts (site/src) bring the editors to life.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { highlight } from './highlight.ts';
 import { renderDoc } from './render.ts';
 import { strings, type Lang, type SiteStrings } from './strings.ts';
 import { en as enMessages, ja as jaMessages, ko as koMessages } from '../../packages/levit/src/i18n/messages.ts';
@@ -234,7 +235,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       (clause, i) => `
       <li class="field">
         ${i === 0 ? `<h2 class="field-heading" id="steps-heading">${escape(s.steps.heading)}</h2>` : ''}
-        <pre class="card" data-ui data-language="${i === 0 ? 'bash' : 'ts'}"><code>${escape(cards[i])}</code></pre>
+        <pre class="card" data-ui data-language="${i === 0 ? 'bash' : 'ts'}"><code>${highlight(cards[i], i === 0 ? 'bash' : 'ts') ?? escape(cards[i])}</code></pre>
         <p class="field-clause">${escape(clause)}</p>
       </li>`
     )

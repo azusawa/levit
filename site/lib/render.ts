@@ -2,6 +2,7 @@
 // Levit's own serializers, plus ids on the headings and a table of contents.
 import { documentToHTML } from '../../packages/levit/src/serializers/html.ts';
 import { markdownToDocument } from '../../packages/levit/src/serializers/markdown.ts';
+import { highlight, unescapeCode } from './highlight.ts';
 
 export interface TocEntry {
   id: string;
@@ -59,7 +60,11 @@ export function renderDoc(markdown: string): RenderedDoc {
   const html = documentToHTML({ ...doc, blocks })
     // Ids go on h2 and h3 in document order, the same order as above.
     .replace(/<h([23])>/g, (_m, level) => `<h${level} id="${ids[next++]}">`)
-    .replace(/<pre><code class="language-([\w+#-]+)">/g, '<pre data-language="$1"><code class="language-$1">');
+    // Code blocks name their language, and are colored when the site knows it.
+    .replace(/<pre><code class="language-([\w+#-]+)">([\s\S]*?)<\/code><\/pre>/g, (_m, language: string, code: string) => {
+      const colored = highlight(unescapeCode(code), language) ?? code;
+      return `<pre data-language="${language}"><code class="language-${language}">${colored}</code></pre>`;
+    });
 
   return { title, html, toc };
 }
