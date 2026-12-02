@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { renderDoc } from '../../site/lib/render';
 import { renderPage } from '../../site/lib/pages';
+import { highlight } from '../../site/lib/highlight';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 /** The text of some HTML, as a reader (or the copy button) gets it. */
 const text = (html: string) =>
@@ -99,7 +102,24 @@ describe('code highlighting on the site', () => {
 
   it('leaves code with no language, or one it does not know, as plain text', () => {
     expect(code('', 'a < b')).toBe('<pre><code>a &lt; b</code></pre>');
-    expect(code('cobol', 'a < b')).not.toContain('hljs');
+    expect(code('cobol', 'a < b')).toBe('<pre data-language="cobol"><code class="language-cobol">a &lt; b</code></pre>');
+  });
+
+  it('colors each code block on its own, and keeps entity text in code as written', () => {
+    const { html } = renderDoc('```ts\nconst a = "&amp;";\n```\n\nBetween.\n\n```bash\necho "&lt;" # x\n```');
+    const blocks = html.match(/<pre[\s\S]*?<\/pre>/g) ?? [];
+    expect(blocks.map((b) => /data-language="(\w+)"/.exec(b)?.[1])).toEqual(['ts', 'bash']);
+    expect(text(blocks[0])).toBe('const a = "&amp;";');
+    expect(text(blocks[1])).toBe('echo "&lt;" # x');
+    expect(html).toContain('<p>Between.</p>');
+  });
+
+  it('colors every language the site\'s pages name after a fence', () => {
+    const pages = ['en', 'ko', 'ja'].flatMap((lang) => ['guide', 'docs'].map((kind) => readFileSync(resolve(__dirname, `../../site/content/${lang}/${kind}.md`), 'utf8')));
+    const languages = new Set(pages.flatMap((md) => [...md.matchAll(/^```([\w+#-]+)/gm)].map((m) => m[1])));
+    expect(languages.size).toBeGreaterThan(0);
+    for (const language of languages) expect(highlight('x', language), language).not.toBeNull();
+    for (const alias of ['js', 'jsx', 'javascript', 'typescript', 'sh', 'shell', 'zsh']) expect(highlight('x', alias), alias).not.toBeNull();
   });
 
   it('colors the code cards on the landing page', () => {

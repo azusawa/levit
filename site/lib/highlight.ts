@@ -20,11 +20,16 @@ hljs.registerLanguage('xml', xml);
 const LANGUAGES: Record<string, string> = {
   bash: 'bash',
   sh: 'bash',
+  shell: 'bash',
+  zsh: 'bash',
   css: 'css',
   json: 'json',
   ts: 'typescript',
   tsx: 'typescript',
-  js: 'typescript',
+  typescript: 'typescript',
+  js: 'javascript',
+  jsx: 'javascript',
+  javascript: 'javascript',
   html: 'xml',
   vue: 'xml',
 };
