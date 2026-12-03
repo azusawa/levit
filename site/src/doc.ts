@@ -2,6 +2,7 @@
 // marked in the table of contents.
 import '@yonailab/levit/levit.css';
 import { strings, type Lang } from '../lib/strings';
+import { createGlide } from './glide';
 import { setUpPage } from './page';
 import './site.css';
 
@@ -24,22 +25,23 @@ setUpPage();
  * section becomes the one being read. */
 const READING_LINE = 0.3;
 
-/** Glide, unless the reader has asked for less motion. */
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const tocMotion = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
+const toc = document.querySelector<HTMLElement>('.toc');
+const glide = toc && createGlide(toc, () => reducedMotion.matches);
 
-/** Scrolls the table of contents, and only it, to bring a link that has gone
- * out of sight back to the middle of what can be seen of it. The page itself
- * does not move. */
+/** Scrolls the table of contents, and only it, to bring a link that is out of
+ * sight (or will be, where the table of contents is gliding to) back to the
+ * middle of what can be seen of it. The page itself does not move. */
 function keepInToc(link: HTMLElement) {
-  const toc = link.closest<HTMLElement>('.toc');
-  if (!toc) return;
+  if (!toc || !glide) return;
   const box = toc.getBoundingClientRect();
   const top = Math.max(box.top, 0);
   const bottom = Math.min(box.bottom, innerHeight);
+  const ahead = glide.destination() - toc.scrollTop;
   const item = link.getBoundingClientRect();
-  if (item.top >= top && item.bottom <= bottom) return;
-  toc.scrollBy({ top: item.top - top - (bottom - top - item.height) / 2, behavior: tocMotion() });
+  const itemTop = item.top - ahead;
+  if (itemTop >= top && itemTop + item.height <= bottom) return;
+  glide.to(toc.scrollTop + item.top - top - (bottom - top - item.height) / 2);
 }
 
 const links = new Map<string, HTMLAnchorElement>();

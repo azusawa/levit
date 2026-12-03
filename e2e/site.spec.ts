@@ -317,12 +317,43 @@ test.describe('guide and docs', () => {
       return steps;
     });
 
-  test('the table of contents glides to the marked section', async ({ page }) => {
+  test('the table of contents glides to the marked section: faster at first, slowing to rest without passing it', async ({ page }) => {
     await openDoc(page, 'ko/docs/', 1280, 600);
     const steps = await tocSteps(page);
     expect(steps.length).toBeGreaterThan(3);
+    const moves = steps.slice(1).map((s, i) => s - steps[i]);
+    for (const m of moves) expect(m).toBeGreaterThan(0);
+    const fastest = Math.max(...moves);
+    expect(moves.indexOf(fastest)).toBeLessThan(moves.length / 2);
+    expect(moves.at(-1)!).toBeLessThan(fastest / 4);
     await expect(current(page)).toBeInViewport();
   });
+
+  // Starts the glide toward the last section, waits until the table of
+  // contents is on its way, interrupts it with `interrupt`, and returns where it
+  // was left and where it is a while later.
+  const interruptGlide = (page: Page, interrupt: string) =>
+    page.evaluate(async (interrupt) => {
+      const toc = document.querySelector<HTMLElement>('.toc')!;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      Array.from(document.querySelectorAll('.prose h2[id], .prose h3[id]')).at(-1)!.scrollIntoView({ block: 'start' });
+      for (let i = 0; i < 60 && toc.scrollTop === 0; i++) await frame();
+      if (interrupt === 'wheel') toc.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, bubbles: true }));
+      else toc.scrollTop = 5; // as a dragged scrollbar would
+      const at = toc.scrollTop;
+      for (let i = 0; i < 30; i++) await frame();
+      return { at, after: toc.scrollTop };
+    }, interrupt);
+
+  for (const interrupt of ['wheel', 'scrollbar']) {
+    test(`moving the table of contents by hand (${interrupt}) stops its glide`, async ({ page }) => {
+      await openDoc(page, 'ko/docs/', 1280, 600);
+      const left = await interruptGlide(page, interrupt);
+      expect(left.at).toBeGreaterThan(0);
+      // WebKit may round a part-pixel scroll position by one pixel.
+      expect(Math.abs(left.after - left.at)).toBeLessThanOrEqual(1);
+    });
+  }
 
   test.describe('with reduced motion', () => {
     test.use({ reducedMotion: 'reduce' });
