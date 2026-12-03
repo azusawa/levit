@@ -58,6 +58,8 @@ npm run build          # 모든 패키지 빌드 (본체 먼저)
 npm run check:package  # 배포될 패키지 검사 (publint, arethetypeswrong). build 다음에 실행
 ```
 
+macOS 27에서는 터미널에서 띄운 Firefox가 "Could not find profile folder"로 멈춥니다. 그래서 Mac에서 로컬로 돌릴 때(CI 밖)는 `scripts/firefox-macos.sh`가 Firefox를 다른 앱 이름으로 띄웁니다. 이 스크립트는 Playwright의 Firefox 폴더 안에 `levit-application.ini` 파일 하나를 더합니다.
+
 푸시와 PR마다 GitHub Actions가 위 검사를 모두 실행합니다.
 
 - 단위 테스트: `packages/*/tests/`, 저장소 검사: `tests/project/`
