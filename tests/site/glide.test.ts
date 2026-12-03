@@ -43,6 +43,16 @@ describe('springStep', () => {
     expect(run(turned, 900).at(-1)!.pos).toBe(900);
   });
 
+  it('does not pass a new target that lies behind it, nor one just ahead while it is moving fast', () => {
+    const moving = run({ pos: 0, vel: 0, done: false }, 600, 6).at(-1)!;
+    expect(moving.vel).toBeGreaterThan(1000);
+    const back = moving.pos - 20;
+    for (const s of run(moving, back)) expect(s.pos).toBeLessThanOrEqual(moving.pos + 0.001);
+    expect(run(moving, back).at(-1)!.pos).toBe(back);
+    const near = moving.pos + 5;
+    for (const s of run(moving, near)) expect(s.pos).toBeLessThanOrEqual(near);
+  });
+
   it('lands on the target without passing it, even after a long time between frames', () => {
     expect(springStep({ pos: 0, vel: 0, done: false }, 600, 5)).toEqual({ pos: 600, vel: 0, done: true });
   });
