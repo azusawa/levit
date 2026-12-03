@@ -225,7 +225,7 @@ describe('colors elsewhere', () => {
 
   it('theme.css defines each color for light and dark, with the same light values', () => {
     const css = readFileSync(resolve(__dirname, '../../src/ui/theme.css'), 'utf8');
-    const root = /:root\s*\{([^}]*)\}/.exec(css)![1];
+    const root = /:root,\s*\[data-theme="light"\]\s*\{([^}]*)\}/.exec(css)![1];
     const dark = /\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(css)![1];
     for (const c of COLORS) {
       expect(root).toContain(`--levit-color-${c.name}: ${c.text};`);

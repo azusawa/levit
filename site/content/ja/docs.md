@@ -880,7 +880,7 @@ Web Components は `lang` 属性で言語を選びます。`<levit-editor lang="
 
 ### ダークモード
 
-`[data-theme="dark"]` の下でダーク配色になり、`[data-theme="light"]` を指定しない限りシステム設定に従います。
+`[data-theme="dark"]` の下でダーク配色になり、`[data-theme="light"]` を指定しない限りシステム設定に従います。要素に `data-theme="light"` を付けると、ダークのページの中でもその中のエディタは明るいままです。
 
 ```css
 [data-theme="dark"] {

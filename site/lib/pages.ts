@@ -109,7 +109,7 @@ export function renderPage(lang: Lang, kind: Kind, { base, siteUrl = SITE_URL }:
   const body = kind === 'landing' ? landing(s, lang, link) : docPage(s, lang, kind, doc!, description);
 
   return `<!doctype html>
-<html lang="${lang}" data-page="${kind}">
+<html lang="${lang}" data-page="${kind}" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -218,7 +218,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
           <p class="band-sentence" id="band-${i}">${escape(item.sentence)}</p>
           <p class="band-detail" id="band-detail-${i}">${inline(item.detail)}</p>
         </div>
-        <div class="band-ui" data-ui>${fragments[i]}</div>
+        <div class="band-ui" data-ui data-theme="light">${fragments[i]}</div>
         <button class="switch" role="switch" aria-checked="${i < 2}" aria-labelledby="band-${i}" aria-describedby="band-detail-${i}" data-ui><span></span></button>
       </div>`
     )
@@ -306,7 +306,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       <h2 id="formats-heading">${escape(f.heading)}</h2>
       <p class="formats-lead">${escape(f.lead)}</p>
       <input class="formats-input" data-ui data-formats-input type="text" value="${escape(f.initial)}" aria-label="${escape(f.inputLabel)}" spellcheck="false" autocomplete="off">
-      <div class="formats-out" data-ui>
+      <div class="formats-out" data-ui data-theme="light">
         <div class="out-row"><p class="out-label">Levit</p><div class="out-preview levit-editor" data-out="preview"></div></div>
         <div class="out-row"><p class="out-label">HTML</p><pre><code data-out="html"></code></pre></div>
         <div class="out-row"><p class="out-label">JSON</p><pre><code data-out="json"></code></pre></div>

@@ -72,6 +72,52 @@ test.describe('landing page', () => {
     await expect(write.locator('figure')).toHaveAttribute('data-size', 'small');
   });
 
+  test('the dark switch turns the playground dark, with text that stays readable', async ({ page }) => {
+    await page.goto(SITE + 'ko/');
+    const colors = () =>
+      page.evaluate(() => {
+        const lum = (c: string) => {
+          const [r, g, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((v) => Number(v) / 255);
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const style = (sel: string) => getComputedStyle(document.querySelector(sel)!);
+        return {
+          playground: lum(style('.playground').backgroundColor),
+          editor: lum(style('[data-editor="write"]').backgroundColor === 'rgba(0, 0, 0, 0)' ? style('.playground').backgroundColor : style('[data-editor="write"]').backgroundColor),
+          text: lum(style('[data-editor="write"] .levit-block').color),
+          select: lum(style('[data-menus]').backgroundColor),
+        };
+      });
+    const light = await colors();
+    expect(light.playground).toBeGreaterThan(0.9);
+    expect(light.text).toBeLessThan(0.2);
+
+    await page.getByRole('checkbox', { name: '다크' }).check();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    // The editor fades between themes, so wait for the colors to settle.
+    const isDark = (c: Awaited<ReturnType<typeof colors>>) =>
+      c.playground < 0.1 && c.editor < 0.1 && c.select < 0.1 && c.text > 0.7;
+    await expect.poll(async () => isDark(await colors())).toBe(true);
+    // Only the playground: the editors further down the page stay light.
+    const preview = await page.evaluate(() => getComputedStyle(document.querySelector('[data-out="preview"]')!).backgroundColor);
+    expect(preview).toBe('rgb(255, 255, 255)');
+
+    await page.getByRole('checkbox', { name: '다크' }).uncheck();
+    await expect.poll(async () => (await colors()).editor).toBeGreaterThan(0.9);
+  });
+
+  test.describe('on a computer set to dark', () => {
+    test.use({ colorScheme: 'dark' });
+    test('the playground still opens light, with the dark switch off', async ({ page }) => {
+      await page.goto(SITE + 'ko/');
+      await expect(page.getByRole('checkbox', { name: '다크' })).not.toBeChecked();
+      // The editor fades in from transparent, so wait for its color to settle.
+      await expect
+        .poll(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-editor="write"]')!).backgroundColor))
+        .toBe('rgb(255, 255, 255)');
+    });
+  });
+
   test('the editor takes typing, and the slash menu follows the chosen menu language', async ({ page }) => {
     await page.goto(SITE);
     const quote = editor(page, 'write').locator('blockquote, .levit-block-blockquote').first();
@@ -205,6 +251,132 @@ test.describe('guide and docs', () => {
     const target = decodeURIComponent((await link.getAttribute('href'))!.slice(1));
     await link.click();
     await expect(page.locator(`[id="${target}"]`)).toBeInViewport();
+  });
+
+  // The table of contents marks the section being read: the last heading above
+  // the line 30% down the window.
+  const openDoc = async (page: Page, path: string, width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(SITE + path);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const headingsOf = (page: Page) => page.locator('.prose h2[id], .prose h3[id]');
+  const current = (page: Page) => page.locator('.toc a[aria-current]');
+  const markedId = async (page: Page) => decodeURIComponent((await current(page).getAttribute('href'))?.slice(1) ?? '');
+  const toTop = (heading: Locator) => heading.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+
+  for (const path of ['ko/docs/', 'ko/guide/']) {
+    test(`${path}: the table of contents scrolls to keep the marked section in view`, async ({ page }) => {
+      await openDoc(page, path, 1280, 600);
+      expect(await page.locator('.toc').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      const headings = headingsOf(page);
+
+      await toTop(headings.last());
+      expect(await headings.last().evaluate((el) => el.getBoundingClientRect().top <= innerHeight * 0.3)).toBe(true);
+      const lastId = (await headings.last().getAttribute('id'))!;
+      await expect.poll(() => markedId(page)).toBe(lastId);
+      await expect(current(page)).toBeInViewport();
+
+      await toTop(headings.first());
+      const firstId = (await headings.first().getAttribute('id'))!;
+      await expect.poll(() => markedId(page)).toBe(firstId);
+      await expect(current(page)).toBeInViewport();
+    });
+  }
+
+  test('scrolling back up marks the section now being read', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 1280, 600);
+    const headings = headingsOf(page);
+    const heading = headings.nth(4);
+    await toTop(heading);
+    await expect.poll(() => markedId(page)).toBe((await heading.getAttribute('id'))!);
+
+    // Back up until this heading sits below the line: the reader is in the one before.
+    await page.evaluate(() => window.scrollBy(0, -(innerHeight * 0.3 + 60)));
+    const before = await headings.evaluateAll((els) => {
+      const line = innerHeight * 0.3;
+      return els.filter((el) => el.getBoundingClientRect().top <= line).pop()?.id ?? '';
+    });
+    expect(before).not.toBe(await heading.getAttribute('id'));
+    await expect.poll(() => markedId(page)).toBe(before);
+  });
+
+  // Reads the table of contents' scroll position on each frame after the last
+  // heading is brought up, until it settles: the steps it went through.
+  const tocSteps = (page: Page) =>
+    page.evaluate(async () => {
+      const toc = document.querySelector<HTMLElement>('.toc')!;
+      const last = Array.from(document.querySelectorAll('.prose h2[id], .prose h3[id]')).at(-1)!;
+      last.scrollIntoView({ block: 'start' });
+      const steps = [toc.scrollTop];
+      const until = performance.now() + 1500;
+      while (performance.now() < until) {
+        await new Promise((r) => requestAnimationFrame(r));
+        if (toc.scrollTop !== steps.at(-1)) steps.push(toc.scrollTop);
+      }
+      return steps;
+    });
+
+  test('the table of contents glides to the marked section: faster at first, slowing to rest without passing it', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 1280, 600);
+    const steps = await tocSteps(page);
+    expect(steps.length).toBeGreaterThan(3);
+    const moves = steps.slice(1).map((s, i) => s - steps[i]);
+    for (const m of moves) expect(m).toBeGreaterThan(0);
+    const fastest = Math.max(...moves);
+    expect(moves.indexOf(fastest)).toBeLessThan(moves.length / 2);
+    expect(moves.at(-1)!).toBeLessThan(fastest / 4);
+    await expect(current(page)).toBeInViewport();
+  });
+
+  // Starts the glide toward the last section, waits until the table of
+  // contents is on its way, interrupts it with `interrupt`, and returns where it
+  // was left and where it is a while later.
+  const interruptGlide = (page: Page, interrupt: string) =>
+    page.evaluate(async (interrupt) => {
+      const toc = document.querySelector<HTMLElement>('.toc')!;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      Array.from(document.querySelectorAll('.prose h2[id], .prose h3[id]')).at(-1)!.scrollIntoView({ block: 'start' });
+      for (let i = 0; i < 60 && toc.scrollTop === 0; i++) await frame();
+      if (interrupt === 'wheel') toc.dispatchEvent(new WheelEvent('wheel', { deltaY: -1, bubbles: true }));
+      else toc.scrollTop = 5; // as a dragged scrollbar would
+      const at = toc.scrollTop;
+      for (let i = 0; i < 30; i++) await frame();
+      return { at, after: toc.scrollTop };
+    }, interrupt);
+
+  for (const interrupt of ['wheel', 'scrollbar']) {
+    test(`moving the table of contents by hand (${interrupt}) stops its glide`, async ({ page }) => {
+      await openDoc(page, 'ko/docs/', 1280, 600);
+      const left = await interruptGlide(page, interrupt);
+      expect(left.at).toBeGreaterThan(0);
+      // WebKit may round a part-pixel scroll position by one pixel.
+      expect(Math.abs(left.after - left.at)).toBeLessThanOrEqual(1);
+    });
+  }
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('the table of contents moves to the marked section at once', async ({ page }) => {
+      await openDoc(page, 'ko/docs/', 1280, 600);
+      const steps = await tocSteps(page);
+      expect(steps.length).toBe(2);
+      await expect(current(page)).toBeInViewport();
+    });
+  });
+
+  test('on a phone, reading a subsection marks its section, which can be seen', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 390, 800);
+    const sub = page.locator('.prose h3[id]').first();
+    const section = await sub.evaluate((el) => {
+      let prev = el.previousElementSibling;
+      while (prev && !(prev.tagName === 'H2' && prev.id)) prev = prev.previousElementSibling;
+      return prev?.id ?? '';
+    });
+    expect(section).not.toBe('');
+    await toTop(sub);
+    await expect.poll(() => markedId(page)).toBe(section);
+    await expect(current(page)).toBeVisible();
   });
 
   test('a code copy button goes back to its label, even after two quick clicks', async ({ page, context, browserName }) => {
