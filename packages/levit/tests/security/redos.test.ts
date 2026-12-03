@@ -25,6 +25,10 @@ const inputs: [string, string][] = [
   ['nested brackets that all close with "]("', '['.repeat(N / 3) + 'a' + ']('.repeat(N / 3)],
   ['a list line with many spaces and a line separator', '- ' + ' '.repeat(N) + '\u2028x\u2028y'],
   ['many unclosed link titles', '[a](x "'.repeat(N / 7)],
+  ['many unclosed toggles', '<details>\n<summary></summary>\n'.repeat(N / 5)],
+  ['a long fence opening followed by a slightly shorter run', '`'.repeat(N / 2) + 'a' + '`'.repeat(N / 2 - 1) + 'a'],
+  ['backtick runs of growing length that never close', Array.from({ length: 600 }, (_, k) => 'a' + '`'.repeat(k + 1)).join('')],
+  ['many toggles closed only by a "</details>" with text after it', '<details>\n<summary></summary>\n</details>\nx\n'.repeat(N / 40)],
 ];
 
 describe('Markdown parsing time', () => {

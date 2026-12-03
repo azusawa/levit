@@ -56,17 +56,17 @@ export function documentToMarkdown(doc: DocumentData, options: SerializerOptions
         line = `> ${isAlertLine(blockText.replace(/^\\*/, '')) ? '\\' : ''}${breaks('> ')}`;
         break;
       case 'toggle_block': {
-        // GitHub shows <details> as a toggle. The lines stay together (no
-        // blank line), so the body is written with hard breaks. A last line
-        // that is blank or ends in "\\" gets one more "\\", which readToggle
-        // takes off, so it is not a blank line that ends the block.
+        // GitHub shows <details> as a toggle, and reads the body as Markdown
+        // because a blank line comes before it. The body is written with hard
+        // breaks and has no blank line of its own: a last line that is blank
+        // or ends in "\\" gets one more "\\", which readToggle takes off.
         const length = toggleSummaryLength(block);
         const text = getBlockText(block);
         const part = (from: number, to: number) => inlineMarkdown({ ...block, content: sliceBlockContent(block, from, to) }, schema);
         const lines = length < text.length ? part(length + 1, text.length).split('\n') : [];
         const last = lines[lines.length - 1];
         const marked = last !== undefined && (!last.trim() || last.endsWith('\\')) ? [...lines.slice(0, -1), `${last}\\`] : lines;
-        const body = marked.length > 0 ? `\n${marked.join('\\\n')}` : '';
+        const body = marked.length > 0 ? `\n\n${marked.join('\\\n')}` : '';
         line = `<details${isToggleOpen(block) ? ' open' : ''}>\n<summary>${part(0, length)}</summary>${body}\n</details>`;
         break;
       }
@@ -136,7 +136,7 @@ function inlineMarkdown(block: BlockNode, schema: Schema): string {
       for (const m of node.marks) {
         if (m.type === 'bold') t = `**${t}**`;
         else if (m.type === 'italic') t = `*${t}*`;
-        else if (m.type === 'code') t = `\`${t}\``;
+        else if (m.type === 'code') t = codeSpan(t);
         else if (m.type === 'strike') t = `~~${t}~~`;
         else if (m.type === 'highlight') t = `==${t}==`;
         else if (m.type === 'link') {
@@ -207,11 +207,28 @@ function readTable(lines: string[]): BlockNode[] | null {
 }
 
 /**
+ * Whether a line opens a fenced code block: three or more backticks that a
+ * run of the same length does not close again on the same line, so
+ * "``` x ```" is inline code, not a fence.
+ */
+function opensFence(line: string): boolean {
+  const fence = /^ {0,3}(`{3,})/.exec(line);
+  if (!fence) return false;
+  for (let i = fence[0].length; i < line.length; i++) {
+    if (line[i] !== '`') continue;
+    const start = i;
+    while (line[i + 1] === '`') i++;
+    if (i + 1 - start === fence[1].length) return false;
+  }
+  return true;
+}
+
+/**
  * Splits a block of lines before a table that follows text without a blank
  * line ("Results:" then "| a | b |"), as GitHub does.
  */
 function splitBeforeTable(raw: string): string[] {
-  if (raw.trimStart().startsWith('```')) return [raw];
+  if (opensFence(raw.trimStart().split('\n', 1)[0])) return [raw];
   const lines = raw.split('\n');
   for (let k = 1; k < lines.length - 1; k++) {
     if (startsTable(lines, k)) return [lines.slice(0, k).join('\n'), lines.slice(k).join('\n')];
@@ -243,11 +260,46 @@ function readHardBreaks(text: string): string {
   return text.replace(/(?:\\|(?<! ) {2,})\r?\n/g, '\n').replace(/\r\n/g, '\n');
 }
 
+/**
+ * Inline code as Markdown: fenced by one more backtick than the longest run
+ * inside, with a space inside each end when the text starts or ends with a
+ * backtick or with a space (the reader takes one space off each end).
+ */
+function codeSpan(text: string): string {
+  let longest = 0;
+  for (const run of text.match(/`+/g) ?? []) longest = Math.max(longest, run.length);
+  const fence = '`'.repeat(longest + 1);
+  const pad = /^[` ]|[` ]$/.test(text) && text.trim() !== '' ? ' ' : '';
+  return `${fence}${pad}${text}${pad}${fence}`;
+}
+
+/**
+ * For each run of backticks in a line, where the run that closes it starts:
+ * the next run of the same length, or -1 when there is none. Built in one
+ * pass from the end, so many runs do not make reading slow.
+ */
+function backtickCloses(line: string): Map<number, number> {
+  const runs: [number, number][] = [];
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] !== '`') continue;
+    const start = i;
+    while (line[i + 1] === '`') i++;
+    runs.push([start, i + 1 - start]);
+  }
+  const closes = new Map<number, number>();
+  const nextOfLength = new Map<number, number>();
+  for (let k = runs.length - 1; k >= 0; k--) {
+    const [start, length] = runs[k];
+    closes.set(start, nextOfLength.get(length) ?? -1);
+    nextOfLength.set(length, start);
+  }
+  return closes;
+}
+
 /** Simple marks: [opening and closing text, mark type, at least one character inside]. */
 const DELIMITED: [string, string, boolean][] = [
   ['**', 'bold', false],
   ['*', 'italic', false],
-  ['`', 'code', false],
   ['~~', 'strike', true],
   ['==', 'highlight', true],
 ];
@@ -298,6 +350,7 @@ function parseInlineLine(line: string, allowLinks = true): InlineNode[] {
   const nodes: InlineNode[] = [];
   const find = makeFinder(line);
   const closingBracket = allowLinks ? matchBrackets(line) : new Map<number, number>();
+  const codeClose = backtickCloses(line);
   let plainStart = 0;
   let i = 0;
   const pushPlain = (end: number, beforeLink = false) => {
@@ -308,6 +361,23 @@ function parseInlineLine(line: string, allowLinks = true): InlineNode[] {
   };
 
   scan: while (i < line.length) {
+    // Inline code: a run of backticks closed by the next run of the same
+    // length. A run with no such run after it is text.
+    const close = codeClose.get(i);
+    if (close !== undefined) {
+      let length = 1;
+      while (line[i + length] === '`') length++;
+      if (close === -1) {
+        i += length;
+        continue;
+      }
+      let code = line.slice(i + length, close);
+      if (code.length > 1 && code.startsWith(' ') && code.endsWith(' ') && code.trim() !== '') code = code.slice(1, -1);
+      pushPlain(i);
+      nodes.push(createTextNode(code, [{ type: 'code' }]));
+      i = plainStart = close + length;
+      continue;
+    }
     for (const [marker, type, needsText] of DELIMITED) {
       if (!line.startsWith(marker, i)) continue;
       const close = find(marker, i + marker.length + (needsText ? 1 : 0));
@@ -413,7 +483,7 @@ function readTaskBox(text: string): { checked: boolean; text: string } | null {
  * regular expression this replaces took minutes on a long first line.
  */
 function readCodeFence(block: string): { language: string; text: string } | null {
-  if (block.length < 6 || !block.startsWith('```') || !block.endsWith('```')) return null;
+  if (block.length < 6 || !opensFence(block.split('\n', 1)[0]) || !block.endsWith('```')) return null;
   const newline = block.indexOf('\n');
   const infoEnd = newline === -1 ? block.length - 3 : newline;
   // The language is what directly follows the fence, up to a space or backtick.
@@ -423,6 +493,36 @@ function readCodeFence(block: string): { language: string; text: string } | null
   // Keep the code as written: only the line break before the closing fence goes.
   const text = newline === -1 ? '' : block.slice(newline + 1, -3).replace(/\n[ \t]*$/, '');
   return { language, text };
+}
+
+/**
+ * For each line where a toggle starts ("<details>", then "<summary>…</summary>"),
+ * the line that closes it: the first "</details>" with a blank line or the end
+ * after it (a body line can read "</details>"), or else the first
+ * "</details>", so text written right after the toggle still reads. Only
+ * right after the summary may a blank line come before it. -1 when no toggle
+ * starts there. The lines are scanned once from the end, so many unclosed
+ * toggles do not make reading slow.
+ */
+function toggleEndFinder(lines: string[]): (start: number) => number {
+  const blank = (i: number) => lines[i].trim() === '';
+  const nextEnd: number[] = new Array(lines.length + 1).fill(-1);
+  const nextClose: number[] = new Array(lines.length + 1).fill(-1);
+  const nextBlank: number[] = new Array(lines.length + 1).fill(-1);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const closes = lines[i] === '</details>';
+    nextClose[i] = closes ? i : nextClose[i + 1];
+    nextEnd[i] = closes && (i + 1 === lines.length || blank(i + 1)) ? i : nextEnd[i + 1];
+    nextBlank[i] = blank(i) ? i : nextBlank[i + 1];
+  }
+  return (start) => {
+    if (!/^<details( open)?>$/.test(lines[start]) || !/^<summary>.*<\/summary>$/.test(lines[start + 1] ?? '')) return -1;
+    const from = Math.min(start + 2, lines.length);
+    const gap = nextBlank[Math.min(start + 3, lines.length)];
+    const before = (end: number) => end !== -1 && (gap === -1 || end < gap);
+    if (before(nextEnd[from])) return nextEnd[from];
+    return before(nextClose[from]) ? nextClose[from] : -1;
+  };
 }
 
 /**
@@ -438,10 +538,19 @@ function splitBlocks(markdown: string): string[] {
     current = [];
   };
   const lines = markdown.split(/\r?\n/);
+  const toggleEndLine = toggleEndFinder(lines);
   let fenceStart = -1;
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    const isFence = /^ {0,3}```/.test(line);
+    const isFence = opensFence(line);
+    // A toggle keeps its blank line before the body.
+    const toggleEnd = fence ? -1 : toggleEndLine(i);
+    if (toggleEnd !== -1) {
+      flush();
+      blocks.push(lines.slice(i, toggleEnd + 1).join('\n'));
+      i = toggleEnd;
+      continue;
+    }
     if (fence) {
       current.push(line);
       if (/^ {0,3}```\s*$/.test(line)) {
@@ -479,7 +588,8 @@ function readToggle(text: string): BlockNode | null {
   const open = /^<details( open)?>$/.exec(lines[0]);
   const summary = /^<summary>(.*)<\/summary>$/.exec(lines[1] ?? '');
   if (!open || !summary || lines.length < 3 || lines[lines.length - 1] !== '</details>') return null;
-  const written = lines.slice(2, -1);
+  // The blank line before the body (none in what older versions wrote).
+  const written = lines.slice(lines[2] === '' ? 3 : 2, -1);
   // documentToMarkdown puts one more "\\" after the last line.
   const last = written[written.length - 1];
   const body = last?.endsWith('\\') ? [...written.slice(0, -1), last.slice(0, -1)] : written;

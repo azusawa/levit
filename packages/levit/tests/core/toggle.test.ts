@@ -6,6 +6,7 @@ import { documentToHTML, htmlToDocument } from '../../src/serializers/html';
 import { documentToMarkdown, markdownToDocument } from '../../src/serializers/markdown';
 import { getDocumentSchema, validateDocument } from '../../src/ai/schema';
 import { createSlashMenu } from '../../src/plugins/slash-menu';
+import { createSearchPanel } from '../../src/plugins/search-panel';
 import { en, ja, ko } from '../../src/i18n/messages';
 import type { BlockNode, InlineNode } from '../../src/core/model/types';
 
@@ -180,7 +181,7 @@ describe('toggle in other formats', () => {
     const content: InlineNode[] = [{ text: 'Sum', marks: [{ type: 'bold' }] }, { text: '\nline 1\n\nline 3', marks: [] }];
     const doc = createDocument([createBlock('toggle_block', { open: true }, content, 't'), para('p', 'after')]);
     const md = documentToMarkdown(doc);
-    expect(md.startsWith('<details open>\n<summary>**Sum**</summary>\nline 1\\\n')).toBe(true);
+    expect(md.startsWith('<details open>\n<summary>**Sum**</summary>\n\nline 1\\\n')).toBe(true);
     const back = markdownToDocument(md).blocks;
     expect(back.map((b) => [b.type, b.attrs, getBlockText(b)])).toEqual([
       ['toggle_block', { open: true }, 'Sum\nline 1\n\nline 3'],
@@ -251,5 +252,109 @@ describe('toggle review fixes', () => {
     button('t').dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     button('t').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
     expect(isToggleOpen(editor.state.doc.blocks[0])).toBe(false);
+  });
+});
+
+describe('closed toggles', () => {
+  it('Enter in the middle of the summary moves the rest of the summary to a paragraph after it', () => {
+    make([toggle('t', 'Title\nbody')]);
+    caret('t', 2);
+    enter();
+    expect(summary()).toEqual([['toggle_block', 'Ti\nbody'], ['paragraph', 'tle']]);
+    expect(editor.state.selection.head).toEqual({ blockId: editor.state.doc.blocks[1].id, offset: 0 });
+    expect(isToggleOpen(editor.state.doc.blocks[0])).toBe(false);
+  });
+
+  it('Enter at the start of the summary puts an empty paragraph before it', () => {
+    make([toggle('t', 'Title\nbody')]);
+    caret('t', 0);
+    enter();
+    expect(summary()).toEqual([['paragraph', ''], ['toggle_block', 'Title\nbody']]);
+    expect(editor.state.selection.head).toEqual({ blockId: 't', offset: 0 });
+  });
+
+  it('Delete at the end of the summary opens it and deletes nothing', () => {
+    make([toggle('t', 'Title\nbody')]);
+    caret('t', 5);
+    editor.chain().deleteForward().run();
+    expect(summary()).toEqual([['toggle_block', 'Title\nbody']]);
+    expect(isToggleOpen(editor.state.doc.blocks[0])).toBe(true);
+  });
+
+  it('find opens a closed toggle when the match it goes to is in the body', () => {
+    make([para('p', 'start'), toggle('t', 'Title\nfind me'), toggle('u', 'find title\nbody')]);
+    const panel = createSearchPanel(editor);
+    caret('p', 0);
+    panel.open();
+    const input = panel.element.querySelector<HTMLInputElement>('input')!;
+    input.value = 'find';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(isToggleOpen(editor.state.doc.blocks[1])).toBe(true);
+    // A match in a summary shows already: that toggle stays closed.
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    expect(panel.current).toBe(1);
+    expect(isToggleOpen(editor.state.doc.blocks[2])).toBe(false);
+    panel.destroy();
+  });
+
+  it('find leaves a read-only document as it is', () => {
+    make([toggle('t', 'Title\nfind me')]);
+    editor.setEditable(false);
+    const panel = createSearchPanel(editor);
+    panel.open();
+    const input = panel.element.querySelector<HTMLInputElement>('input')!;
+    input.value = 'find';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(isToggleOpen(editor.state.doc.blocks[0])).toBe(false);
+    panel.destroy();
+  });
+
+  it('Markdown: the body comes after a blank line, so GitHub reads its marks, and both forms read back', () => {
+    const doc = createDocument([toggle('t', 'T\na\n\nb', true), para('p', 'after')]);
+    const md = documentToMarkdown(doc);
+    expect(md).toContain('<summary>T</summary>\n\na\\');
+    const back = markdownToDocument(md).blocks;
+    expect(back.map((b) => [b.type, getBlockText(b), b.attrs ?? {}])).toEqual([['toggle_block', 'T\na\n\nb', { open: true }], ['paragraph', 'after', {}]]);
+    // The form written before, with no blank line, still reads.
+    const old = markdownToDocument('<details>\n<summary>T</summary>\nbody\n</details>').blocks;
+    expect(old.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', 'T\nbody']]);
+  });
+});
+
+describe('toggle Markdown edges', () => {
+  it('reads a hand-written toggle with text right after </details>', () => {
+    const back = markdownToDocument('<details>\n<summary>T</summary>\n\nbody\n</details>\nafter').blocks;
+    expect(back.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', 'T\nbody'], ['paragraph', 'after']]);
+  });
+
+  it('a body line of only backticks reads back as written', () => {
+    for (const text of ['T\n```', 'T\n```\nmore', 'T\n``\nx']) {
+      const back = markdownToDocument(documentToMarkdown(createDocument([toggle('t', text, true)]))).blocks;
+      expect(back.map((b) => [b.type, getBlockText(b)])).toEqual([['toggle_block', text]]);
+    }
+  });
+
+  it('inline code with backticks or spaces at its ends reads back, and lone backtick runs stay text', () => {
+    const code = (text: string) => createBlock('paragraph', {}, [createTextNode('a '), { text, marks: [{ type: 'code' }] }, createTextNode(' b')], 'p');
+    for (const text of ['x`y', '``', '`x', ' x ', 'x', ' ']) {
+      const back = markdownToDocument(documentToMarkdown(createDocument([code(text)]))).blocks[0];
+      expect(back.content).toEqual([{ text: 'a ', marks: [] }, { text, marks: [{ type: 'code' }] }, { text: ' b', marks: [] }]);
+    }
+    for (const text of ['a ``` b', '``', 'a `` b ` c']) {
+      expect(getBlockText(markdownToDocument(text).blocks[0])).toBe(text);
+    }
+    expect(markdownToDocument('``a ` b``').blocks[0].content).toEqual([{ text: 'a ` b', marks: [{ type: 'code' }] }]);
+  });
+
+  it('inline code at the start of a block, with backtick runs inside, is not read as a code block', () => {
+    for (const type of ['paragraph', 'bullet_list_item', 'blockquote']) {
+      for (const text of ['``', 'a``b', '```', 'x``']) {
+        const doc = createDocument([createBlock(type, {}, [{ text, marks: [{ type: 'code' }] }], 'p')]);
+        const back = markdownToDocument(documentToMarkdown(doc)).blocks;
+        expect(back.map((b) => [b.type, b.content])).toEqual([[type, [{ text, marks: [{ type: 'code' }] }]]]);
+      }
+    }
+    expect(markdownToDocument('``` x ```').blocks.map((b) => [b.type, b.content])).toEqual([['paragraph', [{ text: 'x', marks: [{ type: 'code' }] }]]]);
+    expect(markdownToDocument('```js\nlet a\n```').blocks[0].type).toBe('code_block');
   });
 });

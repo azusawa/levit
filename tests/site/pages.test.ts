@@ -107,6 +107,18 @@ describe('site pages', () => {
     }
   });
 
+  it('pages start in the light theme, and the parts the dark switch leaves alone stay light', () => {
+    for (const lang of LANGS) {
+      for (const { kind } of PAGES.filter((p) => p.lang === lang)) {
+        expect(renderPage(lang, kind, { base: '/levit/' }), `${lang} ${kind}`).toMatch(/<html [^>]*data-theme="light"/);
+      }
+      const landing = renderPage(lang, 'landing', { base: '/levit/' });
+      expect(landing).toMatch(/<div class="formats-out" data-ui data-theme="light">/);
+      expect(landing.match(/<div class="band-ui" data-ui data-theme="light">/g)?.length).toBe(strings[lang].features.items.length);
+      expect(landing).not.toMatch(/class="playground"[^>]*data-theme/);
+    }
+  });
+
   it('the guide and docs pages show their Markdown with a table of contents', () => {
     const { html } = doc('ko', 'docs');
     expect(html).toMatch(/<nav[^>]+class="toc"/);

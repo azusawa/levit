@@ -428,6 +428,12 @@ export class Transaction {
 
     if (this.isAtom(block.type)) return this.removeAtomBlock(blockIdx);
 
+    // At the end of a closed toggle's summary, the next character is its
+    // hidden line break: open it instead, so what Delete would join shows.
+    if (block.type === 'toggle_block' && !isToggleOpen(block) && offset === toggleSummaryLength(block) && offset < text.length) {
+      return this.toggleBlockOpen(block.id);
+    }
+
     if (offset < text.length) {
       return this.deleteInBlock(blockIdx, offset, target(text, offset));
     }
@@ -1089,9 +1095,19 @@ export class Transaction {
       return this;
     }
 
-    // Enter in the summary of a closed toggle starts a paragraph after it.
+    // Enter in the summary of a closed toggle: the rest of the summary goes to
+    // a paragraph after it. At its start, an empty paragraph goes before it.
     if (type === undefined && block.type === 'toggle_block' && !isToggleOpen(block) && offset <= toggleSummaryLength(block)) {
-      const paragraph = createBlock('paragraph');
+      const length = toggleSummaryLength(block);
+      if (offset === 0 && length > 0) {
+        this.doc.blocks.splice(blockIdx, 0, createBlock('paragraph'));
+        this.setCaret(block.id, 0);
+        this.docChanged = true;
+        return this;
+      }
+      const end = getBlockText(block).length;
+      const paragraph = createBlock('paragraph', {}, normalizeInlineNodes(sliceBlockContent(block, offset, length)));
+      block.content = normalizeInlineNodes([...sliceBlockContent(block, 0, offset), ...sliceBlockContent(block, length, end)]);
       this.doc.blocks.splice(blockIdx + 1, 0, paragraph);
       this.setCaret(paragraph.id, 0);
       this.docChanged = true;

@@ -447,6 +447,8 @@ createLevitEditor(container, { messages: { bold: 'Gras' } });   // 일부 문구
 }
 ```
 
+어두운 페이지 안의 일부만 밝게 두려면 그 요소에 `data-theme="light"`를 붙입니다.
+
 | 변수 | 용도 |
 |---|---|
 | `--levit-bg`, `--levit-surface`, `--levit-border` | 배경, 메뉴 배경, 테두리 |

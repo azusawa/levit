@@ -284,8 +284,10 @@ pre {
 
 /* ------------------------------------------------------------ playground */
 
+/* The editor's own tokens color the playground, so the dark switch turns it
+   dark too. The parts further down the page are marked data-theme="light"
+   (pages.ts), so they stay light. */
 .playground {
-  --levit-bg: #ffffff;
   border: 1px solid var(--levit-border, #e2e8f0);
   border-radius: 10px;
   background: var(--levit-bg);
@@ -663,6 +665,24 @@ pre {
   border-radius: 6px;
 }
 .band-menus li:first-child {
+  background: #ffe3ec;
+  color: var(--pink-ink);
+}
+.band-blocks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.band-blocks li {
+  padding: 6px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+}
+.band-blocks li.is-new {
+  border-color: #ffc2d4;
   background: #ffe3ec;
   color: var(--pink-ink);
 }
@@ -1173,6 +1193,42 @@ details[open] .plus::after {
   line-height: 1.6;
   overflow-x: auto;
 }
+/* Code colors, from highlight.js classes added when the site is built.
+   Dark code blocks in the guide and docs; light code cards on the landing page. */
+.prose pre .hljs-keyword,
+.prose pre .hljs-tag,
+.prose pre .hljs-name,
+.prose pre .hljs-selector-tag { color: #ff8fb4; }
+.prose pre .hljs-string,
+.prose pre .hljs-regexp { color: #a6e3a1; }
+.prose pre .hljs-number,
+.prose pre .hljs-literal,
+.prose pre .hljs-symbol { color: #f9c97c; }
+.prose pre .hljs-comment,
+.prose pre .hljs-meta { color: #9a9aa0; font-style: italic; }
+.prose pre .hljs-title,
+.prose pre .hljs-section { color: #8ec5ff; }
+.prose pre .hljs-type,
+.prose pre .hljs-built_in,
+.prose pre .hljs-selector-class { color: #c8b0ff; }
+.prose pre .hljs-attr,
+.prose pre .hljs-attribute,
+.prose pre .hljs-property,
+.prose pre .hljs-variable { color: #7fd6e0; }
+.card .hljs-keyword,
+.card .hljs-tag,
+.card .hljs-name { color: var(--pink-ink); }
+.card .hljs-string { color: #1a7f37; }
+.card .hljs-number,
+.card .hljs-literal { color: #9a5b00; }
+.card .hljs-comment,
+.card .hljs-meta { color: #6b6b70; font-style: italic; }
+.card .hljs-title { color: #0550ae; }
+.card .hljs-type,
+.card .hljs-built_in { color: #6f42c1; }
+.card .hljs-attr,
+.card .hljs-property,
+.card .hljs-variable { color: #0e7490; }
 .prose hr {
   margin: 2.4em 0;
   border: 0;

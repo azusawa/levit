@@ -880,7 +880,7 @@ editor.t('codeLanguageLabel', { language: 'ts' }); // 플레이스홀더를 채�
 
 ### 다크 모드
 
-`[data-theme="dark"]` 아래에서 어두운 색이 적용되고, `[data-theme="light"]`를 지정하지 않으면 시스템 설정을 따릅니다.
+`[data-theme="dark"]` 아래에서 어두운 색이 적용되고, `[data-theme="light"]`를 지정하지 않으면 시스템 설정을 따릅니다. 요소에 `data-theme="light"`를 붙이면 어두운 페이지 안에서도 그 안의 에디터는 밝게 남습니다.
 
 ```css
 [data-theme="dark"] {

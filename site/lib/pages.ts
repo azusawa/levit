@@ -2,6 +2,7 @@
 // each page file; the pages' own scripts (site/src) bring the editors to life.
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { highlight } from './highlight.ts';
 import { renderDoc } from './render.ts';
 import { strings, type Lang, type SiteStrings } from './strings.ts';
 import { en as enMessages, ja as jaMessages, ko as koMessages } from '../../packages/levit/src/i18n/messages.ts';
@@ -15,6 +16,8 @@ export const SITE_URL = 'https://azusawa.github.io/levit/';
 const REPO = 'https://github.com/azusawa/levit';
 const root = resolve(import.meta.dirname, '../..');
 const version: string = JSON.parse(readFileSync(resolve(root, 'packages/levit/package.json'), 'utf8')).version;
+/** "0.7" for 0.7.11: what the FAQ says the editor is at. */
+const minorVersion = version.split('.').slice(0, 2).join('.');
 
 /** The page's path under the site root: '', 'guide/', 'ko/', 'ko/docs/'… */
 export function pagePath(lang: Lang, kind: Kind): string {
@@ -106,7 +109,7 @@ export function renderPage(lang: Lang, kind: Kind, { base, siteUrl = SITE_URL }:
   const body = kind === 'landing' ? landing(s, lang, link) : docPage(s, lang, kind, doc!, description);
 
   return `<!doctype html>
-<html lang="${lang}" data-page="${kind}">
+<html lang="${lang}" data-page="${kind}" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -192,6 +195,9 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
   const f = s.formats;
   const fx = s.features.fragments;
   const menuKeys = ['heading1', 'bulletList', 'taskList', 'codeBlock', 'image'] as const;
+  const blockKeys = ['heading1', 'bulletList', 'taskList', 'table', 'codeBlock', 'quote', 'callout', 'toggle'] as const;
+  const newBlocks: readonly string[] = ['callout', 'toggle'];
+  const pageMessages = { en: enMessages, ko: koMessages, ja: jaMessages }[lang];
   const fragments = [
     `<pre class="band-pre"><code>$ npm install @yonailab/levit\nadded 1 package in 1s\n\n$ npm ls --all\nmy-app@1.0.0\n└── @yonailab/levit@${version}</code></pre>`,
     `<p class="band-caption" data-big-caption data-loading="${escape(fx.bigLoading)}">${escape(fx.big)}</p><div class="band-editor" data-big-editor></div>`,
@@ -202,6 +208,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
     `<ul class="band-browsers">${[['Chrome', '87'], ['Edge', '88'], ['Firefox', '78'], ['Safari', '14']]
       .map(([n, v]) => `<li><span>${n}</span><span>${v}+</span></li>`)
       .join('')}</ul><p class="band-caption">${escape(fx.tested)}</p>`,
+    `<ul class="band-blocks" lang="${lang}">${blockKeys.map((k) => `<li${newBlocks.includes(k) ? ' class="is-new"' : ''}>${escape(pageMessages[k])}</li>`).join('')}</ul>`,
   ];
   const features = s.features.items
     .map(
@@ -211,7 +218,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
           <p class="band-sentence" id="band-${i}">${escape(item.sentence)}</p>
           <p class="band-detail" id="band-detail-${i}">${inline(item.detail)}</p>
         </div>
-        <div class="band-ui" data-ui>${fragments[i]}</div>
+        <div class="band-ui" data-ui data-theme="light">${fragments[i]}</div>
         <button class="switch" role="switch" aria-checked="${i < 2}" aria-labelledby="band-${i}" aria-describedby="band-detail-${i}" data-ui><span></span></button>
       </div>`
     )
@@ -228,7 +235,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       (clause, i) => `
       <li class="field">
         ${i === 0 ? `<h2 class="field-heading" id="steps-heading">${escape(s.steps.heading)}</h2>` : ''}
-        <pre class="card" data-ui data-language="${i === 0 ? 'bash' : 'ts'}"><code>${escape(cards[i])}</code></pre>
+        <pre class="card" data-ui data-language="${i === 0 ? 'bash' : 'ts'}"><code>${highlight(cards[i], i === 0 ? 'bash' : 'ts') ?? escape(cards[i])}</code></pre>
         <p class="field-clause">${escape(clause)}</p>
       </li>`
     )
@@ -262,7 +269,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       (item, i) => `
         <details class="tile" name="faq"${i === 0 ? ' open' : ''}>
           <summary>${inline(item.q)}<span class="plus" aria-hidden="true"></span></summary>
-          <p>${inline(item.a)}</p>
+          <p>${inline(item.a.replace('{version}', minorVersion))}</p>
         </details>`
     )
     .join('');
@@ -299,7 +306,7 @@ function landing(s: SiteStrings, lang: Lang, link: LinkFn): string {
       <h2 id="formats-heading">${escape(f.heading)}</h2>
       <p class="formats-lead">${escape(f.lead)}</p>
       <input class="formats-input" data-ui data-formats-input type="text" value="${escape(f.initial)}" aria-label="${escape(f.inputLabel)}" spellcheck="false" autocomplete="off">
-      <div class="formats-out" data-ui>
+      <div class="formats-out" data-ui data-theme="light">
         <div class="out-row"><p class="out-label">Levit</p><div class="out-preview levit-editor" data-out="preview"></div></div>
         <div class="out-row"><p class="out-label">HTML</p><pre><code data-out="html"></code></pre></div>
         <div class="out-row"><p class="out-label">JSON</p><pre><code data-out="json"></code></pre></div>
@@ -380,7 +387,7 @@ function footer(s: SiteStrings, lang: Lang, link: LinkFn): string {
     </nav>
     <div class="tile tile-version">
       <p>${escape(f.version)} ${version}</p>
-      <p class="legal">${escape(f.released)}</p>
+      <p class="legal"><a href="${REPO}/releases">${escape(f.releases)}</a></p>
     </div>
     <div class="tile tile-issues">
       <a href="${REPO}/issues">${escape(f.issues)}</a>

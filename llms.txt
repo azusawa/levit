@@ -502,7 +502,7 @@ AI suggestions: `--levit-suggestion-insert-bg`, `--levit-suggestion-insert-text`
 `--levit-suggestion-delete-text`, text colors: `--levit-color-gray` ... `--levit-color-red`,
 highlight and cell colors: `--levit-bg-gray` ... `--levit-bg-red`), plus
 `--levit-font-sans`, `--levit-font-mono`, `--levit-radius`, `--levit-shadow`.
-Dark mode: `[data-theme="dark"]`, or the system setting unless `[data-theme="light"]`.
+Dark mode: `[data-theme="dark"]`, or the system setting unless `[data-theme="light"]`. `data-theme="light"` on an element keeps the editors inside it light on a dark page.
 
 ## 10. React and Vue
 ```bash
@@ -599,8 +599,11 @@ summary; the other lines fold away. attrs.open is true when open (no attr
 is closed). setBlockType('toggle_block') makes an open one;
 editor.chain().toggleBlockOpen(id?).run() opens or closes it (also the ▸
 button and Mod+Enter). Enter in an open toggle adds a line; in the summary of
-a closed one it starts a paragraph after it. HTML and Markdown:
-<details open><summary>…</summary>…</details>. isToggleOpen(block) is exported.
+a closed one it moves the rest of the summary to a paragraph after it. Delete
+at the end of a closed summary opens it; find opens a closed toggle when it
+goes to a match in the body. HTML and Markdown:
+<details open><summary>…</summary>…</details>; in Markdown a blank line comes
+before the body, so GitHub reads its marks. isToggleOpen(block) is exported.
 
 Mentions and emoji: popups that open on "@" and ":" at the start of a line or
 after a space (not inside a word, so emails and 10:30 stay as typed).

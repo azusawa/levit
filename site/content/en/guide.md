@@ -146,7 +146,7 @@ A callout sets text apart in a colored box: Note, Tip, Important, Warning or Cau
 
 ## Toggles
 
-A toggle folds lines away under a summary. Pick **Toggle** in the slash menu, write the summary, and press Enter to write the lines under it. Click `▸` or press `Mod+Enter` to open or close it. In a closed toggle, Enter at the end of the summary starts a new line below the toggle.
+A toggle folds lines away under a summary. Pick **Toggle** in the slash menu, write the summary, and press Enter to write the lines under it. Click `▸` or press `Mod+Enter` to open or close it. In a closed toggle, Enter in the summary moves the text after the caret to a new line below the toggle, and Delete at the end of the summary opens it. Find opens a closed toggle when it goes to a match inside.
 
 ## Moving blocks
 
