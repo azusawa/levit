@@ -253,26 +253,67 @@ test.describe('guide and docs', () => {
     await expect(page.locator(`[id="${target}"]`)).toBeInViewport();
   });
 
+  // The table of contents marks the section being read: the last heading above
+  // the line 30% down the window.
+  const openDoc = async (page: Page, path: string, width: number, height: number) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(SITE + path);
+    await page.evaluate(() => document.fonts.ready);
+  };
+  const headingsOf = (page: Page) => page.locator('.prose h2[id], .prose h3[id]');
+  const current = (page: Page) => page.locator('.toc a[aria-current]');
+  const markedId = async (page: Page) => decodeURIComponent((await current(page).getAttribute('href'))?.slice(1) ?? '');
+  const toTop = (heading: Locator) => heading.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+
   for (const path of ['ko/docs/', 'ko/guide/']) {
     test(`${path}: the table of contents scrolls to keep the marked section in view`, async ({ page }) => {
-      await page.setViewportSize({ width: 1280, height: 600 });
-      await page.goto(SITE + path);
-      const toc = page.locator('.toc');
-      expect(await toc.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
-      const headings = page.locator('.prose h2[id], .prose h3[id]');
-      const current = page.locator('.toc a[aria-current]');
+      await openDoc(page, path, 1280, 600);
+      expect(await page.locator('.toc').evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      const headings = headingsOf(page);
 
-      const readUpTo = async (heading: Locator) => {
-        await heading.evaluate((el) => el.scrollIntoView({ block: 'start' }));
-        const id = (await heading.getAttribute('id'))!;
-        await expect.poll(async () => decodeURIComponent((await current.getAttribute('href'))?.slice(1) ?? '')).toBe(id);
-        await expect(current).toBeInViewport();
-      };
+      await toTop(headings.last());
+      expect(await headings.last().evaluate((el) => el.getBoundingClientRect().top <= innerHeight * 0.3)).toBe(true);
+      const lastId = (await headings.last().getAttribute('id'))!;
+      await expect.poll(() => markedId(page)).toBe(lastId);
+      await expect(current(page)).toBeInViewport();
 
-      await readUpTo(headings.last());
-      await readUpTo(headings.first());
+      await toTop(headings.first());
+      const firstId = (await headings.first().getAttribute('id'))!;
+      await expect.poll(() => markedId(page)).toBe(firstId);
+      await expect(current(page)).toBeInViewport();
     });
   }
+
+  test('scrolling back up marks the section now being read', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 1280, 600);
+    const headings = headingsOf(page);
+    const heading = headings.nth(4);
+    await toTop(heading);
+    await expect.poll(() => markedId(page)).toBe((await heading.getAttribute('id'))!);
+
+    // Back up until this heading sits below the line: the reader is in the one before.
+    await page.evaluate(() => window.scrollBy(0, -(innerHeight * 0.3 + 60)));
+    const before = await headings.evaluateAll((els) => {
+      const line = innerHeight * 0.3;
+      return els.filter((el) => el.getBoundingClientRect().top <= line).pop()?.id ?? '';
+    });
+    expect(before).not.toBe(await heading.getAttribute('id'));
+    await expect.poll(() => markedId(page)).toBe(before);
+  });
+
+  test('on a phone, reading a subsection marks its section, which can be seen', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 390, 800);
+    const sub = page.locator('.prose h3[id]').first();
+    const section = await sub.evaluate((el) => {
+      let prev = el.previousElementSibling;
+      while (prev && !(prev.tagName === 'H2' && prev.id)) prev = prev.previousElementSibling;
+      return prev?.id ?? '';
+    });
+    expect(section).not.toBe('');
+    await toTop(sub);
+    await expect.poll(() => markedId(page)).toBe(section);
+    await expect(current(page)).toBeVisible();
+  });
 
   test('a code copy button goes back to its label, even after two quick clicks', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'clipboard permission is a Chromium feature');

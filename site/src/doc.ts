@@ -20,31 +20,56 @@ for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
 
 setUpPage();
 
+/** The line, as a share of the window's height, that a heading passes when its
+ * section becomes the one being read. */
+const READING_LINE = 0.3;
+
 /** Scrolls the table of contents, and only it, to bring a link that has gone
- * out of its view back to the middle. The page itself does not move. */
+ * out of sight back to the middle of what can be seen of it. The page itself
+ * does not move. */
 function keepInToc(link: HTMLElement) {
   const toc = link.closest<HTMLElement>('.toc');
   if (!toc) return;
   const box = toc.getBoundingClientRect();
+  const top = Math.max(box.top, 0);
+  const bottom = Math.min(box.bottom, innerHeight);
   const item = link.getBoundingClientRect();
-  if (item.top >= box.top && item.bottom <= box.bottom) return;
-  toc.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+  if (item.top >= top && item.bottom <= bottom) return;
+  toc.scrollTop += item.top - top - (bottom - top - item.height) / 2;
 }
 
 const links = new Map<string, HTMLAnchorElement>();
 for (const a of document.querySelectorAll<HTMLAnchorElement>('.toc a')) links.set(decodeURIComponent(a.hash.slice(1)), a);
 const headings = Array.from(document.querySelectorAll<HTMLElement>('.prose h2[id], .prose h3[id]'));
-const observer = new IntersectionObserver(
-  (entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue;
-      for (const a of links.values()) a.removeAttribute('aria-current');
-      const link = links.get(entry.target.id);
-      if (!link) continue;
-      link.setAttribute('aria-current', 'location');
-      keepInToc(link);
-    }
-  },
-  { rootMargin: '0px 0px -70% 0px' }
-);
-headings.forEach((h) => observer.observe(h));
+
+/** The link of the section being read: the last heading above the reading
+ * line. Headings whose link is hidden (subsections on narrow screens) give way
+ * to their section. */
+function readingLink(): HTMLAnchorElement | undefined {
+  const line = innerHeight * READING_LINE;
+  const heading = headings
+    .filter((h) => links.get(h.id)?.getClientRects().length && h.getBoundingClientRect().top <= line)
+    .at(-1);
+  return heading && links.get(heading.id);
+}
+
+let marked: HTMLAnchorElement | undefined;
+let pending = false;
+function markReading() {
+  pending = false;
+  const link = readingLink();
+  if (link === marked) return;
+  marked?.removeAttribute('aria-current');
+  marked = link;
+  if (!link) return;
+  link.setAttribute('aria-current', 'location');
+  keepInToc(link);
+}
+function scheduleMark() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(markReading);
+}
+addEventListener('scroll', scheduleMark, { passive: true });
+addEventListener('resize', scheduleMark);
+markReading();
