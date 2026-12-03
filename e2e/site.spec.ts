@@ -253,6 +253,27 @@ test.describe('guide and docs', () => {
     await expect(page.locator(`[id="${target}"]`)).toBeInViewport();
   });
 
+  for (const path of ['ko/docs/', 'ko/guide/']) {
+    test(`${path}: the table of contents scrolls to keep the marked section in view`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await page.goto(SITE + path);
+      const toc = page.locator('.toc');
+      expect(await toc.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+      const headings = page.locator('.prose h2[id], .prose h3[id]');
+      const current = page.locator('.toc a[aria-current]');
+
+      const readUpTo = async (heading: Locator) => {
+        await heading.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        const id = (await heading.getAttribute('id'))!;
+        await expect.poll(async () => decodeURIComponent((await current.getAttribute('href'))?.slice(1) ?? '')).toBe(id);
+        await expect(current).toBeInViewport();
+      };
+
+      await readUpTo(headings.last());
+      await readUpTo(headings.first());
+    });
+  }
+
   test('a code copy button goes back to its label, even after two quick clicks', async ({ page, context, browserName }) => {
     test.skip(browserName !== 'chromium', 'clipboard permission is a Chromium feature');
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);

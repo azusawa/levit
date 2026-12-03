@@ -20,6 +20,17 @@ for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
 
 setUpPage();
 
+/** Scrolls the table of contents, and only it, to bring a link that has gone
+ * out of its view back to the middle. The page itself does not move. */
+function keepInToc(link: HTMLElement) {
+  const toc = link.closest<HTMLElement>('.toc');
+  if (!toc) return;
+  const box = toc.getBoundingClientRect();
+  const item = link.getBoundingClientRect();
+  if (item.top >= box.top && item.bottom <= box.bottom) return;
+  toc.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+}
+
 const links = new Map<string, HTMLAnchorElement>();
 for (const a of document.querySelectorAll<HTMLAnchorElement>('.toc a')) links.set(decodeURIComponent(a.hash.slice(1)), a);
 const headings = Array.from(document.querySelectorAll<HTMLElement>('.prose h2[id], .prose h3[id]'));
@@ -28,7 +39,10 @@ const observer = new IntersectionObserver(
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       for (const a of links.values()) a.removeAttribute('aria-current');
-      links.get(entry.target.id)?.setAttribute('aria-current', 'location');
+      const link = links.get(entry.target.id);
+      if (!link) continue;
+      link.setAttribute('aria-current', 'location');
+      keepInToc(link);
     }
   },
   { rootMargin: '0px 0px -70% 0px' }
