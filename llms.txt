@@ -502,7 +502,7 @@ AI suggestions: `--levit-suggestion-insert-bg`, `--levit-suggestion-insert-text`
 `--levit-suggestion-delete-text`, text colors: `--levit-color-gray` ... `--levit-color-red`,
 highlight and cell colors: `--levit-bg-gray` ... `--levit-bg-red`), plus
 `--levit-font-sans`, `--levit-font-mono`, `--levit-radius`, `--levit-shadow`.
-Dark mode: `[data-theme="dark"]`, or the system setting unless `[data-theme="light"]`.
+Dark mode: `[data-theme="dark"]`, or the system setting unless `[data-theme="light"]`. `data-theme="light"` on an element keeps the editors inside it light on a dark page.
 
 ## 10. React and Vue
 ```bash

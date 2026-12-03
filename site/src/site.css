@@ -284,8 +284,10 @@ pre {
 
 /* ------------------------------------------------------------ playground */
 
+/* The editor's own tokens color the playground, so the dark switch turns it
+   dark too. The parts further down the page are marked data-theme="light"
+   (pages.ts), so they stay light. */
 .playground {
-  --levit-bg: #ffffff;
   border: 1px solid var(--levit-border, #e2e8f0);
   border-radius: 10px;
   background: var(--levit-bg);

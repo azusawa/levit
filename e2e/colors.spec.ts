@@ -98,3 +98,38 @@ test.describe('cell colors', () => {
     expect(await style(page, '[data-block-id="a"]', 'border-top-color')).toBe('rgb(248, 113, 113)');
   });
 });
+
+test.describe('menus in the dark theme', () => {
+  test('every floating menu takes the editor text color, not the page text color', async ({ page }) => {
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      // A host page whose own text is black.
+      document.body.style.color = 'rgb(0, 0, 0)';
+    });
+    // Every menu the editor puts on the page, shown or not.
+    const colors = await page.evaluate(() =>
+      [...document.body.querySelectorAll(':scope > [class*="levit-"]:not(.levit-editor-root)')].map((el) => [el.className, getComputedStyle(el).color])
+    );
+    expect(colors.length).toBeGreaterThan(4);
+    // The editor's text color, or its muted one (the table's + buttons).
+    for (const [name, color] of colors) expect(['rgb(241, 245, 249)', 'rgb(148, 163, 184)'], name).toContain(color);
+  });
+});
+
+test.describe('a light part of a dark page', () => {
+  test('data-theme="light" brings back every light color inside it', async ({ page }) => {
+    const tokens = () =>
+      page.evaluate(() => {
+        const el = document.querySelector('#editor')!;
+        const all = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules]).flatMap((r) => [...((r as CSSStyleRule).style ?? [])]);
+        const names = [...new Set(all.filter((n) => n.startsWith('--levit-')))];
+        return Object.fromEntries(names.map((n) => [n, getComputedStyle(el).getPropertyValue(n).trim()]));
+      });
+    const light = await tokens();
+    await page.evaluate(() => {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      document.querySelector('#editor')!.setAttribute('data-theme', 'light');
+    });
+    expect(await tokens()).toEqual(light);
+  });
+});
