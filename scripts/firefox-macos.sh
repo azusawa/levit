@@ -10,6 +10,10 @@
 set -eu
 
 firefox="${LEVIT_FIREFOX:?LEVIT_FIREFOX must name the Firefox of Playwright}"
+if [ ! -x "$firefox" ]; then
+  echo "No Firefox at $firefox. Run: npx playwright install firefox" >&2
+  exit 1
+fi
 resources="$(dirname "$firefox")/../Resources"
 # Firefox takes the folder of the -app file as its app folder, so the renamed
 # copy sits in the app folder, next to the app's resources.
