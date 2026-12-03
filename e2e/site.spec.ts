@@ -301,6 +301,39 @@ test.describe('guide and docs', () => {
     await expect.poll(() => markedId(page)).toBe(before);
   });
 
+  // Reads the table of contents' scroll position on each frame after the last
+  // heading is brought up, until it settles: the steps it went through.
+  const tocSteps = (page: Page) =>
+    page.evaluate(async () => {
+      const toc = document.querySelector<HTMLElement>('.toc')!;
+      const last = Array.from(document.querySelectorAll('.prose h2[id], .prose h3[id]')).at(-1)!;
+      last.scrollIntoView({ block: 'start' });
+      const steps = [toc.scrollTop];
+      const until = performance.now() + 1500;
+      while (performance.now() < until) {
+        await new Promise((r) => requestAnimationFrame(r));
+        if (toc.scrollTop !== steps.at(-1)) steps.push(toc.scrollTop);
+      }
+      return steps;
+    });
+
+  test('the table of contents glides to the marked section', async ({ page }) => {
+    await openDoc(page, 'ko/docs/', 1280, 600);
+    const steps = await tocSteps(page);
+    expect(steps.length).toBeGreaterThan(3);
+    await expect(current(page)).toBeInViewport();
+  });
+
+  test.describe('with reduced motion', () => {
+    test.use({ reducedMotion: 'reduce' });
+    test('the table of contents moves to the marked section at once', async ({ page }) => {
+      await openDoc(page, 'ko/docs/', 1280, 600);
+      const steps = await tocSteps(page);
+      expect(steps.length).toBe(2);
+      await expect(current(page)).toBeInViewport();
+    });
+  });
+
   test('on a phone, reading a subsection marks its section, which can be seen', async ({ page }) => {
     await openDoc(page, 'ko/docs/', 390, 800);
     const sub = page.locator('.prose h3[id]').first();

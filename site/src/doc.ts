@@ -24,6 +24,10 @@ setUpPage();
  * section becomes the one being read. */
 const READING_LINE = 0.3;
 
+/** Glide, unless the reader has asked for less motion. */
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const tocMotion = (): ScrollBehavior => (reducedMotion.matches ? 'auto' : 'smooth');
+
 /** Scrolls the table of contents, and only it, to bring a link that has gone
  * out of sight back to the middle of what can be seen of it. The page itself
  * does not move. */
@@ -35,7 +39,7 @@ function keepInToc(link: HTMLElement) {
   const bottom = Math.min(box.bottom, innerHeight);
   const item = link.getBoundingClientRect();
   if (item.top >= top && item.bottom <= bottom) return;
-  toc.scrollTop += item.top - top - (bottom - top - item.height) / 2;
+  toc.scrollBy({ top: item.top - top - (bottom - top - item.height) / 2, behavior: tocMotion() });
 }
 
 const links = new Map<string, HTMLAnchorElement>();
