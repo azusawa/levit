@@ -126,10 +126,10 @@ export function renderPage(lang: Lang, kind: Kind, { base, siteUrl = SITE_URL }:
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="${base}favicon.ico" sizes="32x32">
-  <link rel="icon" type="image/svg+xml" href="${base}favicon.svg">
-  <link rel="apple-touch-icon" href="${base}apple-touch-icon.png">
-  <link rel="manifest" href="${base}manifest.webmanifest">
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#f7f7f6">
   <link rel="preconnect" href="https://api.fontshare.com">
   <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>

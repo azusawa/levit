@@ -69,13 +69,15 @@ describe('site pages', () => {
     expect(html).toContain('href="https://github.com/azusawa/levit"');
   });
 
+  // Files in site/public are linked from the root: Vite puts the base in front,
+  // in the dev server and in the build alike (a base written here would be doubled).
   it.each(PAGES)('$lang $kind: icons and a link preview image', ({ lang, kind }) => {
     const { html } = doc(lang, kind);
-    expect(html).toContain('<link rel="icon" href="/levit/favicon.ico" sizes="32x32">');
-    expect(html).toContain('<link rel="manifest" href="/levit/manifest.webmanifest">');
+    expect(html).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32">');
+    expect(html).toContain('<link rel="manifest" href="/manifest.webmanifest">');
     expect(html).toContain('<meta name="theme-color" content="#f7f7f6">');
-    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/levit/favicon.svg">');
-    expect(html).toContain('<link rel="apple-touch-icon" href="/levit/apple-touch-icon.png">');
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg">');
+    expect(html).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png">');
     expect(html).toContain('<meta property="og:image" content="https://azusawa.github.io/levit/og-image.png">');
     expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
   });
