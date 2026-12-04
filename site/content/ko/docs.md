@@ -859,7 +859,7 @@ editor.t('codeLanguageLabel', { language: 'ts' }); // 플레이스홀더를 채�
 :root {
   --levit-bg: #ffffff;
   --levit-text: #0f172a;
-  --levit-primary: #3b82f6;
+  --levit-primary: #2563eb;
   --levit-radius: 8px;
 }
 ```

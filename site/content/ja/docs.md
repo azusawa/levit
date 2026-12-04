@@ -859,7 +859,7 @@ Web Components は `lang` 属性で言語を選びます。`<levit-editor lang="
 :root {
   --levit-bg: #ffffff;
   --levit-text: #0f172a;
-  --levit-primary: #3b82f6;
+  --levit-primary: #2563eb;
   --levit-radius: 8px;
 }
 ```

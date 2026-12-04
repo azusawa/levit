@@ -16,6 +16,19 @@ const light = new Map([...variablesIn(/:root/), ...variablesIn(/:root,\s*\[data-
 const dark = variablesIn(/\[data-theme="dark"\]/);
 const autoDark = variablesIn(/:root:not\(\[data-theme="light"\]\)/);
 
+/** The WCAG contrast ratio of two #rrggbb colors. */
+function contrast(a: string, b: string): number {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 describe('theme variables', () => {
   it('every variable used is defined in :root', () => {
     const used = new Set(Array.from(css.matchAll(/var\((--levit-[\w-]+)/g), (m) => m[1]));
@@ -27,6 +40,16 @@ describe('theme variables', () => {
     for (const name of colors) {
       expect(dark.has(name), `[data-theme="dark"] ${name}`).toBe(true);
       expect(autoDark.has(name), `prefers-color-scheme ${name}`).toBe(true);
+    }
+  });
+
+  it('links and other text in the primary color are readable on the editor, light and dark (WCAG AA)', () => {
+    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
+      const bg = theme.get('--levit-bg')!;
+      expect(contrast(theme.get('--levit-primary')!, bg), `${name} primary on bg`).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.get('--levit-text-muted')!, bg), `${name} muted text on bg`).toBeGreaterThanOrEqual(4.5);
+      // The check mark in a done task: a graphic, so 3:1.
+      expect(contrast(theme.get('--levit-on-primary')!, theme.get('--levit-primary')!), `${name} on-primary`).toBeGreaterThanOrEqual(3);
     }
   });
 
