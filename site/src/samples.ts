@@ -11,7 +11,7 @@ export interface Samples {
 const en: Samples = {
   write: `## Field notes
 
-Levit keeps your writing as **blocks**: headings, lists, quotes, code and more. Type \`/\` on an empty line to pick one, or select words to make them *italic*, **bold** or a [link](https://github.com/azusawa/levit).
+Levit keeps your writing as **blocks**: headings, lists, quotes, code and more. Type \`/\` on an empty line to pick one, or select words to make them *italic*, **bold** or a link like [Levit on GitHub](https://github.com/azusawa/levit).
 
 - [x] Try the slash menu
 - [ ] Turn this line into a heading with \`# \`
@@ -58,7 +58,7 @@ Drag a block by its handle, or open the block menu to turn it into another block
 const ko: Samples = {
   write: `## 작업 노트
 
-Levit은 글을 **블록**으로 다룹니다. 제목, 목록, 인용, 코드 같은 것들입니다. 빈 줄에서 \`/\`를 눌러 블록을 고르거나, 글자를 골라 *기울임*, **굵게**, [링크](https://github.com/azusawa/levit)로 바꿔 보세요.
+Levit은 글을 **블록**으로 다룹니다. 제목, 목록, 인용, 코드 같은 것들입니다. 빈 줄에서 \`/\`를 눌러 블록을 고르거나, 글자를 골라 *기울임*, **굵게**, [GitHub의 Levit](https://github.com/azusawa/levit) 같은 링크로 바꿔 보세요.
 
 - [x] 슬래시 메뉴 써 보기
 - [ ] 줄 앞에 \`# \`를 써서 제목으로 바꾸기
@@ -105,7 +105,7 @@ editor.getJSON();
 const ja: Samples = {
   write: `## 作業メモ
 
-Levitは文章を**ブロック**として扱います。見出し、リスト、引用、コードなどです。空の行で\`/\`を押してブロックを選ぶか、文字を選んで*斜体*、**太字**、[リンク](https://github.com/azusawa/levit)にしてみてください。
+Levitは文章を**ブロック**として扱います。見出し、リスト、引用、コードなどです。空の行で\`/\`を押してブロックを選ぶか、文字を選んで*斜体*、**太字**、[GitHubのLevit](https://github.com/azusawa/levit)のようなリンクにしてみてください。
 
 - [x] スラッシュメニューを試す
 - [ ] 行頭に\`# \`と書いて見出しにする

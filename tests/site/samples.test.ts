@@ -10,4 +10,13 @@ describe('playground samples', () => {
       expect(cells.some((b) => b.attrs?.header), lang).toBe(true);
     }
   });
+
+  it('every link says where it leads, not just "link"', () => {
+    const generic = /^(link|here|click here|more|링크|여기|リンク|こちら)$/i;
+    for (const [lang, sample] of Object.entries(samples)) {
+      for (const text of Object.values(sample)) {
+        for (const [, label] of text.matchAll(/\[([^\]]+)\]\(/g)) expect(label, lang).not.toMatch(generic);
+      }
+    }
+  });
 });
