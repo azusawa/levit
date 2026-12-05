@@ -860,7 +860,7 @@ Every color is a CSS variable, so changing variables restyles the whole editor.
 :root {
   --levit-bg: #ffffff;
   --levit-text: #0f172a;
-  --levit-primary: #3b82f6;
+  --levit-primary: #2563eb;
   --levit-radius: 8px;
 }
 ```
