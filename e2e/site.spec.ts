@@ -6,6 +6,22 @@ const SITE = process.env.LEVIT_SITE_URL ?? 'http://localhost:5193/levit/';
 const panel = (page: Page, name: string) => page.locator(`[data-panel="${name}"]`);
 const editor = (page: Page, name: string) => page.locator(`[data-editor="${name}"]`);
 
+test('every page links icons and a manifest that are there', async ({ page, request }) => {
+  for (const path of ['', 'ko/guide/', 'ja/docs/']) {
+    await page.goto(SITE + path);
+    const hrefs = await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]')
+      .evaluateAll((links) => links.map((l) => (l as HTMLLinkElement).href));
+    expect(hrefs).toHaveLength(4);
+    for (const href of hrefs) {
+      const response = await request.get(href);
+      expect(response.status(), href).toBe(200);
+      // The dev server answers a missing file with a page, so check it is not one.
+      expect(response.headers()['content-type'], href).not.toContain('text/html');
+    }
+  }
+});
+
 test.describe('landing page', () => {
   test('opens in each language with its title and a working editor', async ({ page }) => {
     for (const [path, lang, title] of [
