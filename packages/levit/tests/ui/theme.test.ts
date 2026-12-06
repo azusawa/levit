@@ -29,13 +29,56 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** A color seen through: #rrggbb at some opacity laid over a #rrggbb one. */
+function tint(hex: string, alpha: number, bg: string): string {
+  const channel = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map((i) => Math.round(channel(hex, i) * alpha + channel(bg, i) * (1 - alpha)).toString(16).padStart(2, '0')).join('');
+}
+
 /** A see-through rgba() color laid over a #rrggbb one, as the #rrggbb seen. */
 function over(rgba: string, bg: string): string {
   const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
-  return '#' + [r, g, b].map((c, i) => {
-    const under = parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16);
-    return Math.round(c * a + under * (1 - a)).toString(16).padStart(2, '0');
-  }).join('');
+  return tint('#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join(''), a, bg);
+}
+
+/** A background that may be see-through, as seen over the editor. */
+function seen(color: string, bg: string): string {
+  return color.startsWith('rgba') ? over(color, bg) : color;
+}
+
+const PICKED = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
+const CALLOUTS: [string, string][] = [['note', 'blue'], ['tip', 'green'], ['important', 'purple'], ['warning', 'yellow'], ['caution', 'red']];
+// How much of its color a callout lays over the editor.
+const calloutAlpha = Number(/color-mix\(in srgb, var\(--_callout-color\) (\d+)%, transparent\)/.exec(css)![1]) / 100;
+
+/** Every text color over the background it sits on, in one theme. */
+function textOnBackgrounds(theme: Map<string, string>): [string, string, string][] {
+  const v = (name: string) => theme.get(`--levit-${name}`)!;
+  const bg = v('bg');
+  const pairs: [string, string, string][] = [
+    ['text on surface', v('text'), v('surface')],
+    ['code', v('code-text'), v('code-bg')],
+    ['text on highlight', v('text'), seen(v('highlight'), bg)],
+    ['text in a comment', v('text'), seen(v('comment-bg'), bg)],
+    ['text in the comment at the caret', v('text'), seen(v('comment-active-bg'), bg)],
+    ['text in a search match', v('text'), seen(v('search-match'), bg)],
+    ['text in the current search match', v('text'), seen(v('search-current'), bg)],
+    ['selected text', v('text'), seen(v('selection'), bg)],
+    ['suggested insertion', v('suggestion-insert-text'), seen(v('suggestion-insert-bg'), bg)],
+    ['suggested deletion', v('suggestion-delete-text'), bg],
+  ];
+  for (const color of PICKED) {
+    pairs.push([`${color} text`, v(`color-${color}`), bg]);
+    pairs.push([`text on ${color} background`, v('text'), v(`bg-${color}`)]);
+    pairs.push([`${color} text on ${color} background`, v(`color-${color}`), v(`bg-${color}`)]);
+  }
+  for (const [kind, color] of CALLOUTS) {
+    const callout = tint(v(`color-${color}`), calloutAlpha, bg);
+    pairs.push([`text in a ${kind} callout`, v('text'), callout]);
+    pairs.push([`a link in a ${kind} callout`, v('primary'), callout]);
+    pairs.push([`a mention in a ${kind} callout`, v('mention-text'), callout]);
+  }
+  return pairs;
 }
 
 describe('theme variables', () => {
@@ -66,6 +109,16 @@ describe('theme variables', () => {
     for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
       const tint = over(theme.get('--levit-mention-bg')!, theme.get('--levit-bg')!);
       expect(contrast(theme.get('--levit-mention-text')!, tint), `${name} mention`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('text is readable on every colored background, light and dark (WCAG AA)', () => {
+    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
+      const unreadable = textOnBackgrounds(theme)
+        .map(([what, fg, bg]) => [what, contrast(fg, bg)] as const)
+        .filter(([, ratio]) => !(ratio >= 4.5))
+        .map(([what, ratio]) => `${what}: ${ratio.toFixed(2)}`);
+      expect(unreadable, name).toEqual([]);
     }
   });
 
