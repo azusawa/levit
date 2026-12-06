@@ -29,6 +29,15 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** A see-through rgba() color laid over a #rrggbb one, as the #rrggbb seen. */
+function over(rgba: string, bg: string): string {
+  const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
+  return '#' + [r, g, b].map((c, i) => {
+    const under = parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16);
+    return Math.round(c * a + under * (1 - a)).toString(16).padStart(2, '0');
+  }).join('');
+}
+
 describe('theme variables', () => {
   it('every variable used is defined in :root', () => {
     const used = new Set(Array.from(css.matchAll(/var\((--levit-[\w-]+)/g), (m) => m[1]));
@@ -50,6 +59,13 @@ describe('theme variables', () => {
       expect(contrast(theme.get('--levit-text-muted')!, bg), `${name} muted text on bg`).toBeGreaterThanOrEqual(4.5);
       // The check mark in a done task: a graphic, so 3:1.
       expect(contrast(theme.get('--levit-on-primary')!, theme.get('--levit-primary')!), `${name} on-primary`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('a mention is readable on its tint, light and dark (WCAG AA)', () => {
+    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
+      const tint = over(theme.get('--levit-mention-bg')!, theme.get('--levit-bg')!);
+      expect(contrast(theme.get('--levit-mention-text')!, tint), `${name} mention`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
