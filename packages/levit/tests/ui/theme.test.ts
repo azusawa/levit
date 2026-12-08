@@ -109,6 +109,10 @@ describe('theme variables', () => {
     }
   });
 
+  it('both ways of turning dark mode on give the same colors', () => {
+    expect(Object.fromEntries(autoDark)).toEqual(Object.fromEntries(dark));
+  });
+
   it('links and other text in the primary color are readable on the editor, light and dark (WCAG AA)', () => {
     for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
       const bg = theme.get('--levit-bg')!;
