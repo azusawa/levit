@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { COLORS } from '../../src/core/model/colors';
 
 const css = readFileSync(resolve(__dirname, '../../src/ui/theme.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -29,13 +30,64 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** A color seen through: #rrggbb at some opacity laid over a #rrggbb one. */
+function tint(hex: string, alpha: number, bg: string): string {
+  const channel = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  const mixed = [0, 1, 2].map((i) => Math.round(channel(hex, i) * alpha + channel(bg, i) * (1 - alpha)));
+  return '#' + mixed.map((c) => c.toString(16).padStart(2, '0')).join('');
+}
+
 /** A see-through rgba() color laid over a #rrggbb one, as the #rrggbb seen. */
 function over(rgba: string, bg: string): string {
   const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
-  return '#' + [r, g, b].map((c, i) => {
-    const under = parseInt(bg.slice(1 + i * 2, 3 + i * 2), 16);
-    return Math.round(c * a + under * (1 - a)).toString(16).padStart(2, '0');
-  }).join('');
+  return tint('#' + [r, g, b].map((c) => c.toString(16).padStart(2, '0')).join(''), a, bg);
+}
+
+/** A background that may be see-through, as seen over the editor. */
+function seen(color: string, bg: string): string {
+  return color.startsWith('rgba') ? over(color, bg) : color;
+}
+
+const PICKED = ['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
+// Each callout kind and the picked color it is drawn in, as theme.css sets them.
+const CALLOUTS: [string, string][] = [
+  ['note', /\.levit-block-callout_block\s*\{\s*--_callout-color:\s*var\(--levit-color-(\w+)\)/.exec(css)![1]],
+  ...Array.from(
+    css.matchAll(/\.levit-block-callout_block\[data-kind="(\w+)"\]\s*\{\s*--_callout-color:\s*var\(--levit-color-(\w+)\)/g),
+    (m): [string, string] => [m[1], m[2]],
+  ),
+];
+// How much of its color a callout lays over the editor.
+const calloutAlpha = Number(/color-mix\(in srgb, var\(--_callout-color\) (\d+)%, transparent\)/.exec(css)![1]) / 100;
+
+/** Every text color over the background it sits on, in one theme. */
+function textOnBackgrounds(theme: Map<string, string>): [string, string, string][] {
+  const v = (name: string) => theme.get(`--levit-${name}`)!;
+  const bg = v('bg');
+  const pairs: [string, string, string][] = [
+    ['text on surface', v('text'), v('surface')],
+    ['code', v('code-text'), v('code-bg')],
+    ['text on highlight', v('text'), seen(v('highlight'), bg)],
+    ['text in a comment', v('text'), seen(v('comment-bg'), bg)],
+    ['text in the comment at the caret', v('text'), seen(v('comment-active-bg'), bg)],
+    ['text in a search match', v('text'), seen(v('search-match'), bg)],
+    ['text in the current search match', v('text'), seen(v('search-current'), bg)],
+    ['selected text', v('text'), seen(v('selection'), bg)],
+    ['suggested insertion', v('suggestion-insert-text'), seen(v('suggestion-insert-bg'), bg)],
+    ['suggested deletion', v('suggestion-delete-text'), bg],
+  ];
+  for (const color of PICKED) {
+    pairs.push([`${color} text`, v(`color-${color}`), bg]);
+    pairs.push([`text on ${color} background`, v('text'), v(`bg-${color}`)]);
+    pairs.push([`${color} text on ${color} background`, v(`color-${color}`), v(`bg-${color}`)]);
+  }
+  for (const [kind, color] of CALLOUTS) {
+    const callout = tint(v(`color-${color}`), calloutAlpha, bg);
+    pairs.push([`text in a ${kind} callout`, v('text'), callout]);
+    pairs.push([`a link in a ${kind} callout`, v('primary'), callout]);
+    pairs.push([`a mention in a ${kind} callout`, v('mention-text'), callout]);
+  }
+  return pairs;
 }
 
 describe('theme variables', () => {
@@ -66,6 +118,34 @@ describe('theme variables', () => {
     for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
       const tint = over(theme.get('--levit-mention-bg')!, theme.get('--levit-bg')!);
       expect(contrast(theme.get('--levit-mention-text')!, tint), `${name} mention`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('text is readable on the colored backgrounds the theme draws, light and dark (WCAG AA)', () => {
+    expect(CALLOUTS.map(([kind]) => kind)).toEqual(['note', 'tip', 'important', 'warning', 'caution']);
+    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
+      const unreadable = textOnBackgrounds(theme)
+        .map(([what, fg, bg]) => [what, contrast(fg, bg)] as const)
+        .filter(([, ratio]) => !(ratio >= 4.5))
+        .map(([what, ratio]) => `${what}: ${ratio.toFixed(2)}`);
+      expect(unreadable, name).toEqual([]);
+    }
+  });
+
+  it('the mark of each callout stands out from its tint, light and dark (3:1, a graphic)', () => {
+    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
+      for (const [kind, color] of CALLOUTS) {
+        const mark = theme.get(`--levit-color-${color}`)!;
+        const callout = tint(mark, calloutAlpha, theme.get('--levit-bg')!);
+        expect(contrast(mark, callout), `${name} ${kind} mark`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it('the light colors in colors.ts, used where theme.css is not loaded, are the theme\'s', () => {
+    for (const color of COLORS) {
+      expect(color.text, `${color.name} text`).toBe(light.get(`--levit-color-${color.name}`));
+      expect(color.background, `${color.name} background`).toBe(light.get(`--levit-bg-${color.name}`));
     }
   });
 

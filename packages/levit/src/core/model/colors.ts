@@ -15,10 +15,10 @@ export interface NamedColor {
 }
 
 export const COLORS: readonly NamedColor[] = [
-  { name: 'gray', text: '#64748b', background: '#f1f5f9' },
+  { name: 'gray', text: '#475569', background: '#f1f5f9' },
   { name: 'brown', text: '#92573a', background: '#f4e9e1' },
   { name: 'orange', text: '#c2410c', background: '#ffedd5' },
-  { name: 'yellow', text: '#a16207', background: '#fef08a' },
+  { name: 'yellow', text: '#854d0e', background: '#fef08a' },
   { name: 'green', text: '#15803d', background: '#dcfce7' },
   { name: 'blue', text: '#1d4ed8', background: '#dbeafe' },
   { name: 'purple', text: '#7e22ce', background: '#f3e8ff' },
