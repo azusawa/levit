@@ -42,7 +42,7 @@ test.describe('text colors', () => {
     expect(await style(page, '#editor .levit-color', 'color')).toBe('rgb(185, 28, 28)');
 
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    expect(await style(page, '#editor .levit-color', 'color')).toBe('rgb(248, 113, 113)');
+    expect(await style(page, '#editor .levit-color', 'color')).toBe('rgb(251, 161, 161)');
   });
 
   test('highlights in a color', async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe('cell colors', () => {
     await toolbar.getByRole('group', { name: 'Line color' }).getByRole('button', { name: 'Red' }).click();
     for (const id of ['a', 'b']) expect(await style(page, `[data-block-id="${id}"]`, 'border-top-color')).toBe('rgb(185, 28, 28)');
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
-    expect(await style(page, '[data-block-id="a"]', 'border-top-color')).toBe('rgb(248, 113, 113)');
+    expect(await style(page, '[data-block-id="a"]', 'border-top-color')).toBe('rgb(251, 161, 161)');
   });
 });
 

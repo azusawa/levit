@@ -67,7 +67,6 @@ function textOnBackgrounds(theme: Map<string, string>): [string, string, string]
   const pairs: [string, string, string][] = [
     ['text on surface', v('text'), v('surface')],
     ['code', v('code-text'), v('code-bg')],
-    ['text on highlight', v('text'), seen(v('highlight'), bg)],
     ['text in a comment', v('text'), seen(v('comment-bg'), bg)],
     ['text in the comment at the caret', v('text'), seen(v('comment-active-bg'), bg)],
     ['text in a search match', v('text'), seen(v('search-match'), bg)],
@@ -76,14 +75,20 @@ function textOnBackgrounds(theme: Map<string, string>): [string, string, string]
     ['suggested insertion', v('suggestion-insert-text'), seen(v('suggestion-insert-bg'), bg)],
     ['suggested deletion', v('suggestion-delete-text'), bg],
   ];
-  for (const color of PICKED) {
-    pairs.push([`${color} text`, v(`color-${color}`), bg]);
-    pairs.push([`text on ${color} background`, v('text'), v(`bg-${color}`)]);
-    pairs.push([`${color} text on ${color} background`, v(`color-${color}`), v(`bg-${color}`)]);
+  // A writer can give text any picked color, and lay it on any picked
+  // background, a highlight, or put it in a callout.
+  const backgrounds: [string, string][] = [
+    ['the editor', bg],
+    ['a highlight', seen(v('highlight'), bg)],
+    ...PICKED.map((color): [string, string] => [`${color} background`, v(`bg-${color}`)]),
+    ...CALLOUTS.map(([kind, color]): [string, string] => [`a ${kind} callout`, tint(v(`color-${color}`), calloutAlpha, bg)]),
+  ];
+  for (const [where, under] of backgrounds) {
+    pairs.push([`text on ${where}`, v('text'), under]);
+    for (const color of PICKED) pairs.push([`${color} text on ${where}`, v(`color-${color}`), under]);
   }
   for (const [kind, color] of CALLOUTS) {
     const callout = tint(v(`color-${color}`), calloutAlpha, bg);
-    pairs.push([`text in a ${kind} callout`, v('text'), callout]);
     pairs.push([`a link in a ${kind} callout`, v('primary'), callout]);
     pairs.push([`a mention in a ${kind} callout`, v('mention-text'), callout]);
   }
@@ -121,15 +126,14 @@ describe('theme variables', () => {
     }
   });
 
-  it('text is readable on the colored backgrounds the theme draws, light and dark (WCAG AA)', () => {
+  it('text in every color is readable on every background, light and dark (WCAG AA)', () => {
     expect(CALLOUTS.map(([kind]) => kind)).toEqual(['note', 'tip', 'important', 'warning', 'caution']);
-    for (const [name, theme] of [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const) {
-      const unreadable = textOnBackgrounds(theme)
-        .map(([what, fg, bg]) => [what, contrast(fg, bg)] as const)
-        .filter(([, ratio]) => !(ratio >= 4.5))
-        .map(([what, ratio]) => `${what}: ${ratio.toFixed(2)}`);
-      expect(unreadable, name).toEqual([]);
-    }
+    const themes = [['light', light], ['dark', dark], ['prefers-color-scheme dark', autoDark]] as const;
+    const unreadable = themes.flatMap(([name, theme]) => textOnBackgrounds(theme)
+      .map(([what, fg, bg]) => [what, contrast(fg, bg)] as const)
+      .filter(([, ratio]) => !(ratio >= 4.5))
+      .map(([what, ratio]) => `${name}: ${what}: ${ratio.toFixed(2)}`));
+    expect(unreadable).toEqual([]);
   });
 
   it('the mark of each callout stands out from its tint, light and dark (3:1, a graphic)', () => {
