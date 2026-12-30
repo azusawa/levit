@@ -1,4 +1,4 @@
-import { BlockNode, DocumentData, EditorSelection, InlineMark } from './model/types.js';
+import { BlockNode, DocumentData, EditorPosition, EditorSelection, InlineMark } from './model/types.js';
 import { alignableIndexes, selectionTextAlign, type TextAlign } from './model/align.js';
 import { EditorState } from './state/state.js';
 import { HistoryManager } from './state/history.js';
@@ -392,6 +392,12 @@ export class ChainedCommands {
   /** Moves a block (with its table or nested items) to a place: an index between blocks, 0 before the first. */
   moveBlock(blockId: string, place: number): this {
     this.tr.moveBlock(blockId, place);
+    return this;
+  }
+
+  /** Moves the selected text (or, with copy, a copy of it) to a place outside it and selects it there, as dragging does. */
+  moveSelection(to: EditorPosition, options: { copy?: boolean } = {}): this {
+    this.tr.moveSelection(to, options);
     return this;
   }
 

@@ -63,6 +63,7 @@
    - 모든 입력(Delete, 단어·줄 삭제, `Shift+Enter` 줄바꿈, 자동 교정)을 문서 모델을 거쳐 처리해, 화면과 저장 데이터가 어긋나지 않습니다.
    - **붙여넣기**: 웹페이지·Google Docs의 HTML, Markdown, 일반 텍스트를 블록과 서식으로 변환합니다(위험한 링크는 제거). 코드 블록에는 일반 텍스트로 붙여 넣습니다.
    - 복사·잘라내기는 목록과 서식을 그대로 유지하고, 밖에서 끌어다 놓은 글은 놓은 위치에 들어갑니다.
+   - **글 끌어 옮기기**: 선택한 글을 끌어 다른 곳에 놓으면 서식과 댓글을 그대로 지닌 채 옮겨집니다. Mac은 `Option`, 그 밖에는 `Ctrl`을 누른 채 놓으면 복사됩니다(댓글은 빼고).
    - 확장 프로그램이나 스크립트가 편집 영역을 직접 바꾸면 감지해서 되돌립니다.
    - Chrome 87, Edge 88, Firefox 78, Safari 14 이상에서 동작하며, Chrome, Firefox, Safari(WebKit)에서 자동 테스트로 확인합니다.
 6. **공동 편집과 댓글**
@@ -529,6 +530,7 @@ editor.canSetTextAlign();   // 선택에 정렬할 수 있는 줄이 있으면 t
 ```ts
 editor.chain().moveBlocksUp().run();   // 선택한 블록들을 한 칸 위로(moveBlocksDown은 아래로)
 editor.chain().moveBlock(blockId, 0).run();   // 블록을 자리(블록 사이의 번호, 0은 맨 앞)로 옮김
+editor.chain().moveSelection({ blockId, offset: 0 }).run();   // 선택한 글을 그 자리로 옮기고 선택을 유지. { copy: true }를 더하면 복사
 editor.chain().duplicateBlock(blockId).run();   // 바로 아래에 복사본(새 id, 댓글은 빼고)을 넣고 커서를 그리로
 editor.chain().deleteBlock(blockId).run();   // 블록을 지움. id를 빼면 선택한 블록들
 ```

@@ -33,7 +33,7 @@ const en = {
     label: 'Try Levit',
     tabs: { write: 'Write', ai: 'AI', together: 'Together', comments: 'Comments' },
     hints: {
-      write: 'Type “/” for blocks, select text for formatting, or start a line with “# ” or “- [ ] ”. Drag ⋮⋮ to move a block, type “@” to mention someone or “:” for emoji, and press Ctrl+F (⌘F) to find.',
+      write: 'Type “/” for blocks, select text for formatting, or start a line with “# ” or “- [ ] ”. Drag ⋮⋮ to move a block, or drag selected text to move it. Type “@” to mention someone or “:” for emoji, and press Ctrl+F (⌘F) to find.',
       ai: 'Select a sentence and improve it, or put the caret at the end and continue. Answers are canned; no AI service is called.',
       together: 'Two people, one document. Type on either side and watch the other cursor follow.',
       comments: 'Select some text and press 💬, or the button below. Click a comment to find its text.',
@@ -75,7 +75,7 @@ const en = {
       { sentence: 'Menus speak three languages.', detail: 'English, Korean and Japanese built in · screen-reader labels · Alt+F10 to the toolbar' },
       { sentence: 'Pasted HTML is cleaned up.', detail: 'Scripts, event handlers and javascript: links are dropped · validateDocument() for the server' },
       { sentence: 'Old browsers are welcome.', detail: 'Chrome 87, Edge 88, Firefox 78, Safari 14 and later · tested in Chrome, Firefox and WebKit' },
-      { sentence: 'The blocks you need are here.', detail: 'Headings, lists, checklists, tables, code, quotes, callouts and toggles · move blocks with the handle or the keyboard · align paragraphs · find and replace · mentions and emoji' },
+      { sentence: 'The blocks you need are here.', detail: 'Headings, lists, checklists, tables, code, quotes, callouts and toggles · move blocks with the handle or the keyboard · drag selected text to move it · align paragraphs · find and replace · mentions and emoji' },
     ],
   },
   steps: {
@@ -166,7 +166,7 @@ const ko: SiteStrings = {
     label: 'Levit 써 보기',
     tabs: { write: '쓰기', ai: 'AI', together: '함께 쓰기', comments: '댓글' },
     hints: {
-      write: '“/”를 누르면 블록 메뉴가, 글을 고르면 서식 메뉴가 나옵니다. 줄 첫머리에 “# ”나 “- [ ] ”를 써 보세요. ⋮⋮ 핸들로 블록을 옮기고, “@”로 멘션을, “:”로 이모지를 넣고, Ctrl+F(⌘F)로 찾을 수 있습니다.',
+      write: '“/”를 누르면 블록 메뉴가, 글을 고르면 서식 메뉴가 나옵니다. 줄 첫머리에 “# ”나 “- [ ] ”를 써 보세요. ⋮⋮ 핸들로 블록을 옮기고, 선택한 글은 끌어서 옮깁니다. “@”로 멘션을, “:”로 이모지를 넣고, Ctrl+F(⌘F)로 찾을 수 있습니다.',
       ai: '문장을 골라 다듬거나, 끝에 커서를 두고 이어 쓰게 해 보세요. 미리 써 둔 답이라 실제 AI는 부르지 않습니다.',
       together: '두 사람이 한 문서를 씁니다. 어느 쪽에 쓰든 다른 쪽 커서가 따라옵니다.',
       comments: '글을 골라 💬나 아래 버튼을 누르세요. 댓글을 누르면 그 글로 갑니다.',
@@ -208,7 +208,7 @@ const ko: SiteStrings = {
       { sentence: '메뉴가 세 언어로 나옵니다.', detail: '영어·한국어·일본어 기본 제공 · 스크린 리더 레이블 · Alt+F10으로 도구 모음' },
       { sentence: '붙여 넣은 HTML은 걸러 냅니다.', detail: '스크립트, 이벤트 핸들러, javascript: 링크 제거 · 서버용 validateDocument()' },
       { sentence: '오래된 브라우저도 됩니다.', detail: 'Chrome 87, Edge 88, Firefox 78, Safari 14 이상 · Chrome·Firefox·WebKit 자동 테스트' },
-      { sentence: '필요한 블록이 다 있습니다.', detail: '제목·목록·체크리스트·표·코드·인용·콜아웃·토글 · 핸들이나 단축키로 블록 옮기기 · 문단 정렬 · 찾기와 바꾸기 · 멘션과 이모지' },
+      { sentence: '필요한 블록이 다 있습니다.', detail: '제목·목록·체크리스트·표·코드·인용·콜아웃·토글 · 핸들이나 단축키로 블록 옮기기 · 선택한 글 끌어 옮기기 · 문단 정렬 · 찾기와 바꾸기 · 멘션과 이모지' },
     ],
   },
   steps: {
@@ -297,7 +297,7 @@ const ja: SiteStrings = {
     label: 'Levitを試す',
     tabs: { write: '書く', ai: 'AI', together: '共同編集', comments: 'コメント' },
     hints: {
-      write: '「/」でブロック、文字を選ぶと書式メニュー。行頭に「# 」や「- [ ] 」と入力してみてください。⋮⋮ハンドルでブロックを移動し、「@」でメンション、「:」で絵文字を入れ、Ctrl+F（⌘F）で検索できます。',
+      write: '「/」でブロック、文字を選ぶと書式メニュー。行頭に「# 」や「- [ ] 」と入力してみてください。⋮⋮ハンドルでブロックを移動し、選択した文章はドラッグで移動できます。「@」でメンション、「:」で絵文字を入れ、Ctrl+F（⌘F）で検索できます。',
       ai: '文を選んで整えるか、末尾にカーソルを置いて続きを書かせてみてください。用意した回答なので、実際のAIは呼びません。',
       together: '二人で一つの文書を書きます。どちらに書いても、もう一方のカーソルが追いかけます。',
       comments: '文字を選んで💬か下のボタンを押してください。コメントを押すとその箇所に移動します。',
@@ -339,7 +339,7 @@ const ja: SiteStrings = {
       { sentence: 'メニューは三つの言語で。', detail: '英語・韓国語・日本語を標準搭載 · スクリーンリーダー用ラベル · Alt+F10でツールバーへ' },
       { sentence: '貼り付けたHTMLはきれいに。', detail: 'スクリプト、イベントハンドラー、javascript:リンクを除去 · サーバー用のvalidateDocument()' },
       { sentence: '古いブラウザでも動きます。', detail: 'Chrome 87、Edge 88、Firefox 78、Safari 14以降 · Chrome・Firefox・WebKitで自動テスト' },
-      { sentence: '必要なブロックがそろっています。', detail: '見出し・リスト・チェックリスト・表・コード・引用・コールアウト・トグル · ハンドルやキーボードでブロックを移動 · 段落の揃え · 検索と置換 · メンションと絵文字' },
+      { sentence: '必要なブロックがそろっています。', detail: '見出し・リスト・チェックリスト・表・コード・引用・コールアウト・トグル · ハンドルやキーボードでブロックを移動 · 選択した文章をドラッグで移動 · 段落の揃え · 検索と置換 · メンションと絵文字' },
     ],
   },
   steps: {

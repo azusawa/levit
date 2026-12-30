@@ -229,6 +229,7 @@ editor.getTextAlign();                      // 선택한 줄들의 정렬, 서�
 editor.canSetTextAlign();                   // 선택에 정렬할 수 있는 줄이 있으면 true
 editor.chain().moveBlocksUp().run();       // 선택한 블록들을 한 칸 위로(moveBlocksDown은 아래로). 표는 통째로, 목록 항목은 중첩 항목과 함께
 editor.chain().moveBlock(blockId, 0).run(); // 블록을 자리(블록 사이의 번호, 0은 맨 앞)로 옮김
+editor.chain().moveSelection({ blockId, offset: 0 }).run(); // 선택한 글을 선택 밖의 자리로 옮기고 선택을 유지. { copy: true }를 더하면 복사
 editor.chain().duplicateBlock(blockId).run(); // 바로 아래에 복사본(새 id, 댓글은 빼고)을 넣고 커서를 그리로
 editor.chain().deleteBlock(blockId).run();  // id를 빼면 선택한 블록들
 editor.chain().setCodeBlock('ts').run();   // setCodeLanguage('py')로 변경, ''이면 해제

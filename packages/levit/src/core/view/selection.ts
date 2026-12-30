@@ -96,6 +96,13 @@ export function positionFromPoint(container: HTMLElement, x: number, y: number):
   return null;
 }
 
+/** True when the page selection covers a node, or part of it. */
+export function selectionTouches(node: Node): boolean {
+  const sel = window.getSelection();
+  if (!sel) return false;
+  return Array.from({ length: sel.rangeCount }, (_, i) => sel.getRangeAt(i)).some((r) => r.intersectsNode(node));
+}
+
 export function domSelectionToEditorSelection(container: HTMLElement): EditorSelection | null {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return null;

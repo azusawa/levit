@@ -1,5 +1,5 @@
 import { LevitEditor } from '../editor.js';
-import { caretAt, findBlockIndex, getBlockText, isListItem, sliceDocument } from '../model/document.js';
+import { caretAt, findBlockIndex, generateBlockId, getBlockText, isListItem, sliceDocument } from '../model/document.js';
 import type { BlockNode } from '../model/types.js';
 import { readClipboard, writeClipboard } from './clipboard.js';
 import { tableAt } from '../model/table.js';
@@ -12,6 +12,7 @@ import {
   domSelectionToEditorSelection,
   isImageElement,
   positionFromPoint,
+  selectionTouches,
 } from './selection.js';
 
 
@@ -49,6 +50,13 @@ const COMPOSITION_INPUT = new Set([
   'deleteByComposition',
 ]);
 
+/** Drag data that tells a drag started in this editor from any other. */
+const DRAG_TYPE = 'application/x-levit-drag';
+
+/** True when the key that makes a drag copy instead of move is held (Option on a Mac, Ctrl elsewhere). */
+const isCopyDrag = (e: DragEvent): boolean =>
+  /Mac|iPhone|iPad/.test(navigator.platform) ? e.altKey : e.ctrlKey;
+
 /**
  * Turns browser input into editor commands. Every edit is cancelled and
  * replayed on the document model, so the DOM never drifts away from it.
@@ -57,7 +65,8 @@ export class InputController {
   private editor: LevitEditor;
   private container: HTMLElement;
   private isComposing = false;
-  private isDraggingFromEditor = false;
+  /** The last drag that started in this editor, and whether it drags the selected text. */
+  private drag: { id: string; isSelection: boolean } | null = null;
   private listeners: [EventTarget, string, EventListener, boolean?][] = [];
 
   constructor(editor: LevitEditor, container: HTMLElement) {
@@ -83,7 +92,6 @@ export class InputController {
     this.on(this.container, 'copy', this.handleCopy);
     this.on(this.container, 'cut', this.handleCut);
     this.on(this.container, 'dragstart', this.handleDragStart);
-    this.on(this.container, 'dragend', this.handleDragEnd);
     this.on(this.container, 'drop', this.handleDrop);
     this.on(document, 'selectionchange', this.handleSelectionChange);
   }
@@ -479,24 +487,33 @@ export class InputController {
     return true;
   }
 
-  private handleDragStart(): void {
-    this.isDraggingFromEditor = true;
-  }
-
-  private handleDragEnd(): void {
-    this.isDraggingFromEditor = false;
+  private handleDragStart(e: DragEvent): void {
+    this.drag = null;
+    if (!e.dataTransfer) return;
+    this.syncSelectionFromDOM();
+    const isSelection = !this.editor.state.selection.isCollapsed && selectionTouches(e.target as Node);
+    this.drag = { id: generateBlockId('drag'), isSelection };
+    // Recognized by its data at the drop: dragend does not come when the
+    // dragged text was redrawn meanwhile.
+    e.dataTransfer.setData(DRAG_TYPE, this.drag.id);
+    if (!isSelection) return;
+    const { doc, selection } = this.editor.state;
+    writeClipboard(e.dataTransfer, sliceDocument(doc, selection), this.editor.schema.plugins);
   }
 
   private handleDrop(e: DragEvent): void {
     // The browser would move or insert DOM nodes itself, so always cancel.
     e.preventDefault();
-    if (this.isDraggingFromEditor) {
-      // Moving text inside the editor is not supported yet.
-      this.isDraggingFromEditor = false;
+    const data = e.dataTransfer;
+    if (!data || !this.editor.isEditable) return;
+    const drag = this.drag && data.getData(DRAG_TYPE) === this.drag.id ? this.drag : null;
+    this.drag = null;
+    if (drag) {
+      // Only selected text can be moved, not a link dragged by itself.
+      const to = drag.isSelection ? positionFromPoint(this.container, e.clientX, e.clientY) : null;
+      if (to) this.editor.chain().moveSelection(to, { copy: isCopyDrag(e) }).run();
       return;
     }
-    const data = e.dataTransfer;
-    if (!data) return;
     if (data.types.includes('Files') && !this.editor.canUploadImages) return;
 
     const pos = positionFromPoint(this.container, e.clientX, e.clientY);

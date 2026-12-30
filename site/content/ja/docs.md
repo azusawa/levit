@@ -229,6 +229,7 @@ editor.getTextAlign();                      // 選んだ行のそろえ方。行
 editor.canSetTextAlign();                   // 選択にそろえられる行があれば true
 editor.chain().moveBlocksUp().run();       // 選択したブロックを一つ上へ（moveBlocksDown は下へ）。表はまるごと、リスト項目は入れ子の項目と一緒に
 editor.chain().moveBlock(blockId, 0).run(); // ブロックを位置（ブロックの間の番号、0 は先頭）へ移動
+editor.chain().moveSelection({ blockId, offset: 0 }).run(); // 選択した文章を選択範囲の外の位置へ移動し、選択を保つ。{ copy: true } を加えるとコピー
 editor.chain().duplicateBlock(blockId).run(); // すぐ下に複製（新しい id、コメントは除く）を入れ、カーソルを複製へ
 editor.chain().deleteBlock(blockId).run();  // id を省くと選択したブロック
 editor.chain().setCodeBlock('ts').run();   // setCodeLanguage('py') で変更、'' で解除
