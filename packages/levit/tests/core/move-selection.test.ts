@@ -137,6 +137,27 @@ describe('moveSelection', () => {
     expect(summary().map(([type, text]) => `${type}:${text}`)).toEqual(['paragraph:bc', 'image:', 'paragraph:a', 'paragraph:z']);
   });
 
+  it('changes nothing when an image would be lost in a cell or a code block', () => {
+    const image = { type: 'image', attrs: { src: 'https://a.test/i.png' }, content: [] };
+    const cell = { ...createCell('t', 'r', false), id: 'b3', content: [{ text: 'cell' }] };
+    setup([p('ab'), image, p('cd'), cell, p('()', { type: 'code_block' })]);
+    const before = summary();
+    select(at('b0', 0), at('b2', 1));
+    move(at('b3', 2));
+    expect(summary()).toEqual(before);
+    move(at('b4', 1));
+    expect(summary()).toEqual(before);
+  });
+
+  it('takes a place past the end of a block as its end', () => {
+    setup([p('ab'), p('cd')]);
+    select(at('b0', 0), at('b0', 1));
+    move(at('b1', 99));
+    expect(texts()).toEqual(['b', 'cda']);
+    expect(selectedText()).toBe('a');
+    expect(editor.state.selection.head.offset).toBe(3);
+  });
+
   it('moves text between table cells without changing the table', () => {
     const cells = ['ab', 'cd'].map((text, i) => ({ ...createCell('t', 'r', false), id: `b${i}`, content: [{ text }] }));
     setup([...cells, p('after')]);
