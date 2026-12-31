@@ -19,6 +19,7 @@ import {
   orderedSelection,
   setListIndent,
   sliceBlockContent,
+  sliceDocument,
   splitBlockContent,
 } from '../model/document.js';
 import { normalizeCodeLanguage, sanitizeHref, sanitizeImageSrc } from '../model/sanitize.js';
@@ -602,6 +603,59 @@ export class Transaction {
     this.docChanged = true;
     this.selectionChanged = true;
     return this;
+  }
+
+  /**
+   * Moves the selected text to a place outside it, like cutting and pasting it
+   * there, and keeps it selected. Unlike pasting, it keeps marks such as
+   * comments. With `copy`, the text stays and a copy (without comments) goes
+   * there. A place inside the selection changes nothing, nor does moving text
+   * to its own start or end, or an image into a cell or code block, which hold
+   * only text.
+   */
+  moveSelection(place: EditorPosition, { copy = false }: { copy?: boolean } = {}): this {
+    if (this.selection.isCollapsed) return this;
+    const { from, to: end } = this.normalizeSelectionOrder();
+    const placeIdx = findBlockIndex(this.doc, place.blockId);
+    if (placeIdx === -1) return this;
+    const placeBlock = this.doc.blocks[placeIdx];
+    const to = { blockId: place.blockId, offset: Math.max(0, Math.min(place.offset, getBlockText(placeBlock).length)) };
+    const fromIdx = findBlockIndex(this.doc, from.blockId);
+    const endIdx = findBlockIndex(this.doc, end.blockId);
+    const isBefore = placeIdx < fromIdx || (placeIdx === fromIdx && to.offset < from.offset);
+    const isAfter = placeIdx > endIdx || (placeIdx === endIdx && to.offset > end.offset);
+    const isAtEdge = (placeIdx === fromIdx && to.offset === from.offset) || (placeIdx === endIdx && to.offset === end.offset);
+    if (!isBefore && !isAfter && !(copy && isAtEdge)) return this;
+
+    const selected = sliceDocument(this.doc, this.selection);
+    const holdsOnlyText = placeBlock.type === 'code_block' || isTableCell(placeBlock.type);
+    if (holdsOnlyText && selected.some((b) => this.isAtom(b.type))) return this;
+    const moved = copy ? copyBlocks(selected) : selected;
+    if (!copy) this.deleteRange();
+    const target = !copy && isAfter && placeIdx === endIdx ? this.placeAfterDeletion(from, end, to) : to;
+    const block = this.doc.blocks[findBlockIndex(this.doc, target.blockId)];
+    this.setCaret(target.blockId, target.offset);
+    // The formatting set for typing at the old caret is not for the moved text.
+    this.storedMarks = null;
+    if (block.type === 'code_block') this.insertText(moved.map(getBlockText).join('\n'));
+    else this.insertFragment(moved);
+
+    // The text starts where it was put, unless that block made room for it.
+    const isStillThere = findBlockIndex(this.doc, target.blockId) !== -1;
+    if (isStillThere && !this.isAtom(block.type)) {
+      this.setSelection({ anchor: target, head: this.selection.head, isCollapsed: false });
+    }
+    return this;
+  }
+
+  /**
+   * Where a place after the selection, in the block it ends in, is once the
+   * selection (from, end) is deleted: that block may have joined the first one.
+   */
+  private placeAfterDeletion(from: EditorPosition, end: EditorPosition, place: EditorPosition): EditorPosition {
+    const rest = place.offset - end.offset;
+    const isJoined = from.blockId === end.blockId || findBlockIndex(this.doc, end.blockId) === -1;
+    return isJoined ? { blockId: from.blockId, offset: from.offset + rest } : { blockId: end.blockId, offset: rest };
   }
 
   /** Moves the caret out of an image or divider into a new paragraph after it. */

@@ -229,6 +229,7 @@ editor.getTextAlign();                      // the selected lines' alignment, or
 editor.canSetTextAlign();                   // true when the selection has a line that can be aligned
 editor.chain().moveBlocksUp().run();       // moves the selected blocks one place up (moveBlocksDown: down); a table moves whole, a list item with its nested items
 editor.chain().moveBlock(blockId, 0).run(); // moves a block to a place: an index between blocks, 0 before the first
+editor.chain().moveSelection({ blockId, offset: 0 }).run(); // moves the selected text to a place outside it, still selected; add { copy: true } to copy it
 editor.chain().duplicateBlock(blockId).run(); // a copy below it (new ids, no comments), with the caret in it
 editor.chain().deleteBlock(blockId).run();  // without an id: the selected blocks
 editor.chain().setCodeBlock('ts').run();   // setCodeLanguage('py') changes it, '' clears it

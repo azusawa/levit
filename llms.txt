@@ -181,9 +181,10 @@ Every edit goes through the document model; the editor cancels the browser's
 own DOM changes. Paste reads HTML first (web pages, Google Docs), then
 multi-line Markdown, then plain text (one paragraph per line). Inside a code
 block, paste inserts plain text. Copy/cut write Levit HTML plus plain text.
-Text dropped from outside is inserted at the drop point; drag-moving text
-inside the editor is not supported yet. DOM changes made by scripts or
-extensions are rolled back from the model.
+Text dropped from outside is inserted at the drop point. Selected text dragged
+inside the editor moves there with its marks and comments, as one undo step;
+with Option (Mac) or Ctrl held it is copied, without comments. DOM changes made
+by scripts or extensions are rolled back from the model.
 
 ## 3. Serializers & Formats
 - `documentToJSON(doc)` / `documentFromJSON(json)`: Clean, deterministic block JSON
@@ -264,6 +265,7 @@ editor.canSetTextAlign();                      // true when the selection has a 
 // Moving blocks. A table moves whole; a list item takes its nested items along.
 editor.chain().moveBlocksUp().run();           // the selected blocks one place up; moveBlocksDown() down. Keys: Mod+Shift+Up / Down
 editor.chain().moveBlock(blockId, 0).run();    // to a place: an index between blocks, 0 before the first (inside a table: before it)
+editor.chain().moveSelection({ blockId, offset: 0 }).run(); // the selected text to a place outside it, still selected; { copy: true } as 2nd argument copies
 editor.chain().duplicateBlock(blockId).run();  // a copy (new ids, no comments) below it, with the caret in the copy
 editor.chain().deleteBlock(blockId).run();     // without an id: the selected blocks
 // createBlockHandle(editor): a "Block menu" button (⋮⋮) next to the block under the mouse.

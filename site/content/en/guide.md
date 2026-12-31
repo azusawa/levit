@@ -165,7 +165,9 @@ When you paste, the editor keeps the structure and cleans up the rest:
 - Other plain text becomes one paragraph per line.
 - Unsafe content, such as scripts and dangerous links, is removed.
 
-You can drag text from another app or window and drop it where you want it. Dragging text to move it within the editor is not supported yet; cut and paste instead.
+You can drag text from another app or window and drop it where you want it.
+
+To move text within the editor, select it and drag it to its new place. It keeps its formatting and comments. Hold Option on a Mac, or Ctrl on other computers, as you drop it to copy it instead; comments stay with the original.
 
 ## Find and replace
 

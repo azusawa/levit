@@ -313,14 +313,95 @@ describe('drag and drop', () => {
     expect(texts()).toEqual(['aXb']);
   });
 
-  it('dragging text inside the editor and dropping it is ignored', () => {
-    setup([p('abc')]);
-    select('b0', 0, 1);
-    container.firstElementChild!.dispatchEvent(dragEvent('dragstart', {}));
-    const drop = dragEvent('drop', { 'text/plain': 'a' });
-    container.dispatchEvent(drop);
-    expect(drop.defaultPrevented).toBe(true);
-    expect(texts()).toEqual(['abc']);
+  describe('text dragged inside the editor', () => {
+    const doc = document as unknown as { caretPositionFromPoint?: unknown };
+    const original = doc.caretPositionFromPoint;
+    afterEach(() => {
+      if (original) doc.caretPositionFromPoint = original;
+      else delete doc.caretPositionFromPoint;
+    });
+
+    /** Makes every screen point the place at an offset in a block's text. */
+    function pointAt(block: number, offset: number) {
+      doc.caretPositionFromPoint = () => ({ offsetNode: container.children[block].firstChild!, offset });
+    }
+
+    /** One drag: the drop gets the data that dragstart wrote. */
+    function drag(from: Node, keys: Record<string, boolean> = {}) {
+      const start = dragEvent('dragstart', {});
+      from.dispatchEvent(start);
+      const drop = new Event('drop', { cancelable: true, bubbles: true });
+      Object.defineProperty(drop, 'dataTransfer', { value: (start as DragEvent).dataTransfer });
+      for (const [key, value] of Object.entries(keys)) Object.defineProperty(drop, key, { value });
+      return { start: start as DragEvent, drop };
+    }
+
+    const textOf = (block: number) => container.children[block].firstChild!;
+
+    it('moves to where it is dropped', () => {
+      setup([p('abc'), p('xy')]);
+      select('b0', 0, 1);
+      const { drop } = drag(textOf(0));
+      pointAt(1, 1);
+      container.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(texts()).toEqual(['bc', 'xay']);
+    });
+
+    it('carries the text in Levit HTML, for other editors and apps', () => {
+      setup([{ content: [{ text: 'abc', marks: [{ type: 'bold' }] }] }]);
+      select('b0', 0, 2);
+      const { start } = drag(textOf(0));
+      expect(start.dataTransfer!.getData('text/plain')).toBe('ab');
+      expect(start.dataTransfer!.getData('text/html')).toContain('<strong>ab</strong>');
+    });
+
+    it('is copied with the copy key held', () => {
+      setup([p('a bc'), p('xy')]);
+      select('b0', 0, 2);
+      const { drop } = drag(textOf(0), { altKey: true, ctrlKey: true });
+      pointAt(1, 1);
+      container.dispatchEvent(drop);
+      expect(texts()).toEqual(['a bc', 'xa y']);
+    });
+
+    it('stays when dropped where there is no text position', () => {
+      setup([p('abc')]);
+      select('b0', 0, 1);
+      const { drop } = drag(textOf(0));
+      doc.caretPositionFromPoint = () => null;
+      container.dispatchEvent(drop);
+      expect(drop.defaultPrevented).toBe(true);
+      expect(texts()).toEqual(['abc']);
+    });
+
+    it('stays while editing is locked', () => {
+      setup([p('abc'), p('xy')]);
+      select('b0', 0, 1);
+      const { drop } = drag(textOf(0));
+      pointAt(1, 1);
+      editor.setEditable(false);
+      container.dispatchEvent(drop);
+      expect(texts()).toEqual(['abc', 'xy']);
+    });
+
+    it('does not move the selection when something else is dragged, like a link', () => {
+      setup([p('abc'), { content: [{ text: 'link', marks: [{ type: 'link', attrs: { href: 'https://a.test/' } }] }] }]);
+      select('b0', 0, 1);
+      const { drop } = drag(container.querySelector('a')!);
+      pointAt(0, 3);
+      container.dispatchEvent(drop);
+      expect(texts()).toEqual(['abc', 'link']);
+    });
+
+    it('a drag that ended elsewhere does not change the next drop from outside', () => {
+      setup([p('abc'), p('xy')]);
+      select('b0', 0, 1);
+      drag(textOf(0));
+      pointAt(1, 1);
+      container.dispatchEvent(dragEvent('drop', { 'text/plain': 'OUT' }));
+      expect(texts()).toEqual(['abc', 'xOUTy']);
+    });
   });
 
   it('dropping files is ignored', () => {
